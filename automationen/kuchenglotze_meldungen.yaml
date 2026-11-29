@@ -1,0 +1,70 @@
+# Küchenglotze: Meldungen
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1794678686192'
+alias: 'Küchenglotze: Meldungen'
+description: 'Eigene Eilmeldungen der Küchenglotze für Ereignisse OHNE Handy-Push (Kaffee, Heimkehr der anderen Haushaltsmitglieder, E-Auto mit kWh). Alles mit Push läuft über „Küchenglotze: Push-Meldungen als Eilmeldung“.'
+triggers:
+- entity_id: binary_sensor.kaffeemaschine_programm_beendet
+  from: 'off'
+  id: kaffee
+  to: 'on'
+  trigger: state
+- entity_id:
+  - person.person_2
+  - person.person_3
+  - person.person_4
+  id: heimkehr
+  not_from:
+  - home
+  - unavailable
+  - unknown
+  to: home
+  trigger: state
+- entity_id: input_boolean.e_auto_ladung_aktiv
+  from: 'on'
+  id: e_auto
+  to: 'off'
+  trigger: state
+conditions: []
+actions:
+- choose:
+  - conditions:
+    - condition: trigger
+      id: kaffee
+    sequence:
+    - action: script.kuechenglotze_meldung_anzeigen
+      data:
+        dauer:
+          seconds: 8
+        icon: mdi:coffee-maker
+        text: Kaffeemaschine
+        titel: Kaffee ist fertig
+  - conditions:
+    - condition: trigger
+      id: heimkehr
+    sequence:
+    - action: script.kuechenglotze_meldung_anzeigen
+      data:
+        dauer:
+          seconds: 8
+        icon: mdi:home-account
+        text: Willkommen daheim
+        titel: '{{ trigger.to_state.name }} ist nach Hause gekommen'
+  - conditions:
+    - condition: trigger
+      id: e_auto
+    sequence:
+    - delay:
+        seconds: 10
+      note: Der Lade-Tracker schreibt den Zähler-Endstand direkt nach dem Ausschalten von 'Ladung aktiv'.
+    - variables:
+        kwh: '{{ (states(''input_number.e_auto_zaehler_ende'') | float(0) - states(''input_number.e_auto_zaehler_start'') | float(0)) | round(1) }}'
+    - action: script.kuechenglotze_meldung_anzeigen
+      data:
+        dauer:
+          seconds: 8
+        icon: mdi:ev-station
+        text: '{{ (kwh | string) | replace(''.'', '','') }} kWh geladen'
+        titel: E-Auto ist fertig geladen
+max: 10
+mode: queued

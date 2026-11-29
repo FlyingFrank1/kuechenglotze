@@ -1,0 +1,83 @@
+# Küchenglotze: An & Kiosk
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1794673301155'
+alias: 'Küchenglotze: An & Kiosk'
+description: Weckt den Fire TV Küche (Samsung geht per CEC mit an) und startet Fully Kiosk mit dem Infodisplay. Bei Annäherung (Zone 'Fast zuhause', nur wenn niemand zu Hause ist) wochentags um 06:00 Uhr und am Wochenende um 09:00 Uhr, jeweils nur wenn jemand zu Hause ist. Zusätzlich sofort, sobald nach „niemand zu Hause“ wieder jemand heimkommt (Zone Home von 0 auf mindestens 1), außer nachts zwischen 01:00 und 06:10 Uhr.
+triggers:
+- entity_id:
+  - person.person_1
+  - person.person_2
+  - person.person_3
+  - person.person_4
+  event: enter
+  id: anfahrt
+  trigger: zone
+  zone: zone.fast_zuhause
+- at: 06:00:00
+  id: morgens
+  trigger: time
+- trigger: time
+  at: 09:00:00
+  id: wochenende
+- trigger: state
+  entity_id: zone.home
+  from: '0'
+  not_to:
+  - unavailable
+  - unknown
+  id: heimkehr
+conditions:
+- condition: or
+  conditions:
+  - condition: and
+    conditions:
+    - condition: trigger
+      id: anfahrt
+    - below: 1
+      condition: numeric_state
+      entity_id: zone.home
+  - condition: and
+    conditions:
+    - condition: trigger
+      id: morgens
+    - condition: time
+      weekday:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+    - above: 0
+      condition: numeric_state
+      entity_id: zone.home
+  - condition: and
+    conditions:
+    - condition: trigger
+      id: wochenende
+    - condition: time
+      weekday:
+      - sat
+      - sun
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+  - condition: and
+    conditions:
+    - condition: trigger
+      id: heimkehr
+    - condition: time
+      after: 06:10:00
+      before: 01:00:00
+actions:
+- action: media_player.turn_on
+  target:
+    entity_id: media_player.kuche_fire_tv
+- delay:
+    seconds: 10
+- action: androidtv.adb_command
+  target:
+    entity_id: media_player.kuche_fire_tv
+  data:
+    command: am start -a android.intent.action.VIEW -d 'http://HA_IP:8123/kuechen-glotze/info' -n de.ozerov.fully/.MainActivity
+  note: Öffnet Fully immer direkt mit der Küchenglotze-Ansicht (unabhängig von der Start-URL in Fully).
+mode: single

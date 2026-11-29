@@ -1,0 +1,87 @@
+# Batterie: Warnung per Push
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1795382701219'
+alias: 'Batterie: Warnung per Push'
+description: Push an dein Handy, sobald ein Heizungsthermostat eine schwache Batterie meldet oder sich seit 2 Std. nicht meldet (sensor.batterie_probleme). Erinnerung täglich 18 Uhr, bis am Handy bestätigt oder alles wieder ok ist. Bestätigung stoppt auch die Eilmeldungen auf der Küchenglotze.
+triggers:
+- entity_id: sensor.batterie_probleme
+  id: neu
+  not_to:
+  - ok
+  - unknown
+  - unavailable
+  trigger: state
+- at: '18:00:00'
+  id: abend
+  trigger: time
+- entity_id: sensor.batterie_probleme
+  id: alles_ok
+  to: ok
+  trigger: state
+- event_data:
+    action: BATTERIE_OK
+  event_type: mobile_app_notification_action
+  id: bestaetigt
+  trigger: event
+conditions: []
+actions:
+- choose:
+  - conditions:
+    - condition: trigger
+      id: neu
+    - condition: template
+      note: Nur wenn ein Gerät neu dazugekommen ist, nicht wenn eins repariert wurde.
+      value_template: '{% set alt = (trigger.from_state.state if trigger.from_state else '''').split('', '') %}{{ trigger.to_state.state.split('', '') | reject(''in'', alt) | list | count > 0 }}'
+    sequence:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.batterie_warnung_bestatigt
+    - action: script.turn_on
+      target:
+        entity_id: script.batterie_push_senden
+  - conditions:
+    - condition: trigger
+      id: abend
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: sensor.batterie_probleme
+        state:
+        - ok
+        - unknown
+        - unavailable
+    - condition: state
+      entity_id: input_boolean.batterie_warnung_bestatigt
+      state: 'off'
+    sequence:
+    - action: script.turn_on
+      target:
+        entity_id: script.batterie_push_senden
+  - conditions:
+    - condition: trigger
+      id: alles_ok
+    sequence:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.batterie_warnung_bestatigt
+    - action: notify.mobile_app_DEIN_HANDY
+      continue_on_error: true
+      data:
+        data:
+          tag: batterie_warnung
+        message: clear_notification
+  - conditions:
+    - condition: trigger
+      id: bestaetigt
+    sequence:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.batterie_warnung_bestatigt
+    - action: notify.mobile_app_DEIN_HANDY
+      continue_on_error: true
+      data:
+        data:
+          tag: batterie_warnung
+        message: clear_notification
+max: 10
+mode: queued

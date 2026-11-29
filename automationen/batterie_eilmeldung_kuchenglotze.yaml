@@ -1,0 +1,44 @@
+# Batterie: Eilmeldung Küchenglotze
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1795382709210'
+alias: 'Batterie: Eilmeldung Küchenglotze'
+description: Alle 30 Minuten eine Eilmeldung auf der Küchenglotze, solange ein Batteriegerät Probleme hat, die Warnung nicht am Handy bestätigt wurde, jemand zu Hause ist und der Fernseher läuft (07–22 Uhr).
+triggers:
+- minutes: /30
+  trigger: time_pattern
+conditions:
+- condition: not
+  conditions:
+  - condition: state
+    entity_id: sensor.batterie_probleme
+    state:
+    - ok
+    - unknown
+    - unavailable
+- condition: state
+  entity_id: input_boolean.batterie_warnung_bestatigt
+  state: 'off'
+- above: 0
+  condition: numeric_state
+  entity_id: zone.home
+- after: 07:00:00
+  before: '22:00:00'
+  condition: time
+- condition: not
+  conditions:
+  - condition: state
+    entity_id: media_player.kuche_fire_tv
+    state:
+    - 'off'
+    - standby
+    - unavailable
+    - unknown
+actions:
+- action: script.kuechenglotze_meldung_anzeigen
+  data:
+    dauer:
+      seconds: 5
+    icon: mdi:battery-alert
+    text: '{{ states(''sensor.batterie_probleme'') }}'
+    titel: Batterie prüfen
+mode: single

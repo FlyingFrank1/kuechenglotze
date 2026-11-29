@@ -1,0 +1,34 @@
+# Küchenglotze: Push-Meldungen als Eilmeldung
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1794692500326'
+alias: 'Küchenglotze: Push-Meldungen als Eilmeldung'
+description: 'Spiegelt jede Push-Benachrichtigung an die Handys (notify.mobile_app_*) als Eilmeldung auf die Küchenglotze. Steuerbefehle (clear_notification, TTS, command_…) werden ignoriert. Gleiche Meldung an mehrere Handys wird nur einmal gezeigt; mehrere verschiedene Meldungen laufen nacheinander je 8 Sekunden. Ausnahme: die E-Auto-Ladeende-Push (die Küchenglotze zeigt dafür eine eigene Meldung mit kWh).'
+triggers:
+- event_data:
+    domain: notify
+  event_type: call_service
+  trigger: event
+conditions:
+- condition: template
+  value_template: '{% set s = trigger.event.data.service | default('''') %}{% set m = (trigger.event.data.service_data.message | default('''')) | string %}{{ s.startswith(''mobile_app_'') and m | trim != '''' and m not in [''clear_notification'', ''TTS'', ''request_location_update'', ''remove_channel''] and not m.startswith(''command_'') and ((trigger.event.data.service_data.get(''data'') or {}).get(''tag'', '''') if trigger.event.data.service_data.get(''data'') is mapping else '''') != ''e_auto_ladeende'' }}'
+actions:
+- variables:
+    p_icon: '{{ trigger.event.data.service_data.get(''data'', {}).get(''notification_icon'', ''mdi:bell-ring'') if trigger.event.data.service_data.get(''data'') is mapping else ''mdi:bell-ring'' }}'
+    p_text: '{% set d = trigger.event.data.service_data %}{{ ((d.message | default('''')) | string | trim) if ((d.title | default('''')) | string | trim) else '''' }}'
+    p_titel: '{% set d = trigger.event.data.service_data %}{{ ((d.title | default('''')) | string | trim) or ((d.message | default('''')) | string | trim) }}'
+- if:
+  - condition: template
+    value_template: '{{ p_titel[:100] == states(''input_text.kuchenglotze_meldung_titel'') and p_text[:255] == states(''input_text.kuchenglotze_meldung_text'') and (now() - states.input_text.kuchenglotze_meldung_titel.last_updated).total_seconds() < 20 }}'
+  then:
+  - stop: Gleiche Meldung lief gerade schon (z. B. an mehrere Handys geschickt).
+- action: script.kuechenglotze_meldung_anzeigen
+  data:
+    dauer:
+      seconds: 8
+    icon: '{{ p_icon }}'
+    text: '{{ p_text[:255] }}'
+    titel: '{{ p_titel[:100] }}'
+- delay:
+    seconds: 9
+max: 15
+mode: queued

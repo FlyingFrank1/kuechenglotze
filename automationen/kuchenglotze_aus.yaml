@@ -1,0 +1,27 @@
+# Küchenglotze: Aus
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1794673302012'
+alias: 'Küchenglotze: Aus'
+description: Schaltet den Samsung direkt über die Samsung-TV-Integration aus (der Stick schickt kein CEC-Standby) und legt den Fire TV Küche schlafen, wenn 10 Minuten niemand zu Hause ist oder das Skript „Gute Nacht – Alles aus“ läuft.
+triggers:
+- below: 1
+  entity_id: zone.home
+  for:
+    minutes: 10
+  id: alle_weg
+  trigger: numeric_state
+- entity_id: script.gute_nacht
+  id: gute_nacht
+  to: 'on'
+  trigger: state
+conditions: []
+actions:
+- action: media_player.turn_off
+  target:
+    entity_id: media_player.kuche_kuchenglotze_2
+  continue_on_error: true
+  note: Fernseher selbst (samsungtv, Netzwerk-Befehl).
+- action: media_player.turn_off
+  target:
+    entity_id: media_player.kuche_fire_tv
+mode: single

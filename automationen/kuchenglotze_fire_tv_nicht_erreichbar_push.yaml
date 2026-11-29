@@ -1,0 +1,48 @@
+# Küchenglotze: Fire TV nicht erreichbar → Push
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1795619188357'
+alias: 'Küchenglotze: Fire TV nicht erreichbar → Push'
+description: Meldet per Push, wenn der Fire TV Küche (ADB) länger als 30 Minuten nicht erreichbar ist, und wenn er danach wieder da ist.
+triggers:
+- entity_id: media_player.kuche_fire_tv
+  for: 00:30:00
+  id: weg
+  to: unavailable
+  trigger: state
+- entity_id: media_player.kuche_fire_tv
+  from: unavailable
+  id: wieder_da
+  not_to:
+  - unavailable
+  - unknown
+  trigger: state
+actions:
+- choose:
+  - conditions:
+    - condition: trigger
+      id: weg
+    sequence:
+    - action: notify.mobile_app_DEIN_HANDY
+      data:
+        data:
+          tag: firetv_kueche_offline
+          priority: high
+          ttl: 0
+          importance: high
+        message: Fire TV Küche ist seit 30 Minuten nicht erreichbar (ADB). Kiosk und Automationen funktionieren gerade nicht.
+        title: 📺 Küchenglotze
+  - conditions:
+    - condition: trigger
+      id: wieder_da
+    - '{{ (now() - trigger.from_state.last_changed).total_seconds() > 1800 }}'
+    sequence:
+    - action: notify.mobile_app_DEIN_HANDY
+      data:
+        data:
+          tag: firetv_kueche_offline
+          priority: high
+          ttl: 0
+          importance: high
+        message: Fire TV Küche ist wieder erreichbar.
+        title: 📺 Küchenglotze
+mode: single

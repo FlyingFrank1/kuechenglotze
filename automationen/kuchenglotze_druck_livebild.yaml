@@ -1,0 +1,134 @@
+# Küchenglotze: Druck-Livebild
+# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1795274432499'
+alias: 'Küchenglotze: Druck-Livebild'
+description: Zeigt ab 2 Minuten Restlaufzeit das Livebild des jeweiligen 3D-Druckers (Drucker 1 / Drucker 2) als Hintergrund im Bilderrahmen der Küchenglotze. Steuert dazu input_text.kuchenglotze_live_kamera (Wallpanel-Profil). Bei Druckende, Abbruch oder spätestens nach 30 Minuten wieder 'aus' – die Eilmeldung kommt wie bisher über die Push-Spiegelung.
+triggers:
+- below: 2.01
+  entity_id: sensor.drucker_1_remaining_print_time
+  id: drucker1_start
+  trigger: numeric_state
+- below: 121
+  entity_id: sensor.drucker_2_remaining_time
+  id: drucker2_start
+  trigger: numeric_state
+- entity_id: sensor.drucker_1_druckstatus
+  id: drucker1_ende
+  to:
+  - complete
+  - stopped
+  - error
+  trigger: state
+- entity_id: sensor.drucker_1_aktueller_status
+  id: drucker1_ende
+  to: idle
+  trigger: state
+- trigger: state
+  entity_id: sensor.drucker_2_remaining_time
+  to: '0'
+  for:
+    minutes: 1
+  id: drucker2_ende
+- entity_id: sensor.drucker_2_work_state
+  id: drucker2_ende
+  to: free
+  trigger: state
+- entity_id: input_text.kuchenglotze_live_kamera
+  for:
+    minutes: 30
+  id: zeitlimit
+  not_to:
+  - aus
+  - unavailable
+  - unknown
+  trigger: state
+- trigger: state
+  entity_id: sensor.drucker_2_print_state
+  to:
+  - finished
+  - failed
+  - stopped
+  - canceled
+  - cancelled
+  - error
+  id: drucker2_ende
+conditions: []
+actions:
+- choose:
+  - conditions:
+    - condition: trigger
+      id: drucker1_start
+    - condition: template
+      note: Kein Start nach HA-Neustart oder Sensor-Aussetzer.
+      value_template: '{{ trigger.platform == ''numeric_state'' and trigger.from_state is not none and is_number(trigger.from_state.state) }}'
+    - condition: state
+      entity_id: sensor.drucker_1_aktueller_status
+      state: printing
+    - above: 0
+      condition: numeric_state
+      entity_id: sensor.drucker_1_remaining_print_time
+    sequence:
+    - action: input_text.set_value
+      data:
+        value: drucker_1
+      target:
+        entity_id: input_text.kuchenglotze_live_kamera
+  - conditions:
+    - condition: trigger
+      id: drucker2_start
+    - condition: template
+      note: Kein Start nach HA-Neustart oder Sensor-Aussetzer.
+      value_template: '{{ trigger.platform == ''numeric_state'' and trigger.from_state is not none and is_number(trigger.from_state.state) }}'
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: sensor.drucker_2_work_state
+        state:
+        - free
+        - idle
+        - unknown
+        - unavailable
+    - above: 0
+      condition: numeric_state
+      entity_id: sensor.drucker_2_remaining_time
+    sequence:
+    - action: input_text.set_value
+      data:
+        value: drucker_2
+      target:
+        entity_id: input_text.kuchenglotze_live_kamera
+  - conditions:
+    - condition: trigger
+      id: drucker1_ende
+    - condition: state
+      entity_id: input_text.kuchenglotze_live_kamera
+      state: drucker_1
+    sequence:
+    - action: input_text.set_value
+      data:
+        value: aus
+      target:
+        entity_id: input_text.kuchenglotze_live_kamera
+  - conditions:
+    - condition: trigger
+      id: drucker2_ende
+    - condition: state
+      entity_id: input_text.kuchenglotze_live_kamera
+      state: drucker_2
+    sequence:
+    - action: input_text.set_value
+      data:
+        value: aus
+      target:
+        entity_id: input_text.kuchenglotze_live_kamera
+  - conditions:
+    - condition: trigger
+      id: zeitlimit
+    sequence:
+    - action: input_text.set_value
+      data:
+        value: aus
+      target:
+        entity_id: input_text.kuchenglotze_live_kamera
+max: 5
+mode: queued
