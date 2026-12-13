@@ -1,21 +1,21 @@
 [
  {
-  "id": "kg2_tab_bilderrahmen",
+  "id": "infodisplay_tab_bilderrahmen",
   "type": "tab",
   "label": "Bilderrahmen",
   "disabled": false,
-  "info": "Foto-Verwaltung für den Bilderrahmen der Küchenglotze.\n\nBedienung: Karte custom:bilderrahmen-card in HA.\nWebhook: /api/webhook/__KG_WEBHOOK_ID__\nAktiv: /media/bilderrahmen\nPausiert: /media/bilderrahmen_pause\nKeine Cloud – Dateien liegen nur auf dem HA-Rechner."
+  "info": "Foto-Verwaltung für den Bilderrahmen des Infodisplays.\n\nBedienung: Karte custom:bilderrahmen-card in HA.\nWebhook: /api/webhook/__INFO_WEBHOOK_ID__\nAktiv: /media/bilderrahmen\nPausiert: /media/bilderrahmen_pause\nKeine Cloud – Dateien liegen nur auf dem HA-Rechner."
  },
  {
-  "id": "kg2_webhook",
+  "id": "infodisplay_webhook",
   "type": "ha-webhook",
-  "z": "kg2_tab_bilderrahmen",
+  "z": "infodisplay_tab_bilderrahmen",
   "name": "Bilderrahmen Webhook",
   "server": "",
   "version": 3,
   "exposeAsEntityConfig": "",
   "outputs": 1,
-  "webhookId": "__KG_WEBHOOK_ID__",
+  "webhookId": "__INFO_WEBHOOK_ID__",
   "method_get": false,
   "method_head": false,
   "method_post": true,
@@ -32,14 +32,14 @@
   "y": 100,
   "wires": [
    [
-    "kg2_verteilen"
+    "infodisplay_verteilen"
    ]
   ]
  },
  {
-  "id": "kg2_verteilen",
+  "id": "infodisplay_verteilen",
   "type": "function",
-  "z": "kg2_tab_bilderrahmen",
+  "z": "infodisplay_tab_bilderrahmen",
   "name": "Aktion prüfen",
   "func": "const d = msg.payload || {};\nconst namen = /^[A-Za-z]{1,20}$/;\nconst sicher = s => typeof s === 'string' && /^[A-Za-z0-9_.-]+\\.(jpe?g|png|webp)$/i.test(s) && !s.startsWith('.');\n\nif (d.aktion === 'upload') {\n    if (typeof d.daten !== 'string' || d.daten.length < 100) { node.warn('Upload ohne Bilddaten'); return null; }\n    const buf = Buffer.from(d.daten, 'base64');\n    if (!(buf[0] === 0xFF && buf[1] === 0xD8)) { node.warn('Upload ist kein JPEG'); return null; }\n    if (buf.length > 15 * 1024 * 1024) { node.warn('Upload zu groß'); return null; }\n    const von = namen.test(d.von || '') ? d.von : '';\n    const basis = String(d.name || 'foto').replace(/\\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40) || 'foto';\n    const j = new Date(); const p = n => String(n).padStart(2, '0');\n    const zeit = '' + j.getFullYear() + p(j.getMonth() + 1) + p(j.getDate()) + p(j.getHours()) + p(j.getMinutes()) + p(j.getSeconds());\n    const zufall = Math.random().toString(36).slice(2, 6).padEnd(4, '0');\n    const datei = zeit + '_' + zufall + '_' + (von ? 'von-' + von + '__' : '') + basis + '.jpg';\n    node.status({ fill: 'green', shape: 'dot', text: 'Upload: ' + datei });\n    return [{ filename: '/media/bilderrahmen/' + datei, payload: buf }, null, null];\n}\n\nif (!sicher(d.datei)) { node.warn('Ungültiger Dateiname'); return null; }\nconst quelle = (d.status === 'pausiert' ? '/media/bilderrahmen_pause' : '/media/bilderrahmen') + '/' + d.datei;\n\nif (d.aktion === 'pausieren' || d.aktion === 'aktivieren') {\n    const ziel = d.aktion === 'pausieren' ? '/media/bilderrahmen_pause/' : '/media/bilderrahmen/';\n    node.status({ fill: 'blue', shape: 'dot', text: d.aktion + ': ' + d.datei });\n    return [null, { payload: quelle + ' ' + ziel }, null];\n}\nif (d.aktion === 'loeschen') {\n    node.status({ fill: 'red', shape: 'dot', text: 'gelöscht: ' + d.datei });\n    return [null, null, { payload: quelle }];\n}\nnode.warn('Unbekannte Aktion');\nreturn null;",
   "outputs": 3,
@@ -52,20 +52,20 @@
   "y": 100,
   "wires": [
    [
-    "kg2_write"
+    "infodisplay_write"
    ],
    [
-    "kg2_mv"
+    "infodisplay_mv"
    ],
    [
-    "kg2_rm"
+    "infodisplay_rm"
    ]
   ]
  },
  {
-  "id": "kg2_write",
+  "id": "infodisplay_write",
   "type": "file",
-  "z": "kg2_tab_bilderrahmen",
+  "z": "infodisplay_tab_bilderrahmen",
   "name": "Foto speichern",
   "filename": "filename",
   "filenameType": "msg",
@@ -80,9 +80,9 @@
   ]
  },
  {
-  "id": "kg2_mv",
+  "id": "infodisplay_mv",
   "type": "exec",
-  "z": "kg2_tab_bilderrahmen",
+  "z": "infodisplay_tab_bilderrahmen",
   "command": "mkdir -p /media/bilderrahmen /media/bilderrahmen_pause && mv",
   "addpay": "payload",
   "append": "",
@@ -100,9 +100,9 @@
   ]
  },
  {
-  "id": "kg2_rm",
+  "id": "infodisplay_rm",
   "type": "exec",
-  "z": "kg2_tab_bilderrahmen",
+  "z": "infodisplay_tab_bilderrahmen",
   "command": "rm -f",
   "addpay": "payload",
   "append": "",

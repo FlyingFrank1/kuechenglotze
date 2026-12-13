@@ -1,7 +1,7 @@
-# script.kuechenglotze_meldung_anzeigen – Küchenglotze: Meldung anzeigen
-# Einfügen: Einstellungen → Skripte → Neu → ⋮ → In YAML bearbeiten (Skript-ID: kuechenglotze_meldung_anzeigen)
-alias: 'Küchenglotze: Meldung anzeigen'
-description: Zeigt eine Meldung als Banner oben im Infodisplay der Küchenglotze. Eine neue Meldung ersetzt die alte.
+# script.__INFO_KUERZEL___meldung_anzeigen – __INFO_NAME__: Meldung anzeigen
+# Einfügen: Einstellungen → Skripte → Neu → ⋮ → In YAML bearbeiten (Skript-ID: __INFO_KUERZEL___meldung_anzeigen)
+alias: '__INFO_NAME__: Meldung anzeigen'
+description: Zeigt eine Meldung als Banner oben im Infodisplay „__INFO_NAME__“. Eine neue Meldung ersetzt die alte.
 fields:
   dauer:
     default:
@@ -36,22 +36,22 @@ sequence:
   data:
     value: '{{ titel }}'
   target:
-    entity_id: input_text.kuchenglotze_meldung_titel
+    entity_id: input_text.__INFO_KUERZEL___meldung_titel
 - action: input_text.set_value
   data:
     value: '{{ text | default('''') }}'
   target:
-    entity_id: input_text.kuchenglotze_meldung_text
+    entity_id: input_text.__INFO_KUERZEL___meldung_text
 - action: input_text.set_value
   data:
     value: '{{ icon | default(''mdi:bell'', true) }}'
   target:
-    entity_id: input_text.kuchenglotze_meldung_icon
+    entity_id: input_text.__INFO_KUERZEL___meldung_icon
 - action: timer.cancel
   target:
-    entity_id: timer.kuchenglotze_meldung
+    entity_id: timer.__INFO_KUERZEL___meldung
 - action: timer.start
   data:
     duration: '{% set d = dauer | default({''seconds'': 8}, true) %}{{ ''%02d:%02d:%02d'' | format(d.get(''hours'', 0) | int, d.get(''minutes'', 0) | int, d.get(''seconds'', 0) | int) }}'
   target:
-    entity_id: timer.kuchenglotze_meldung
+    entity_id: timer.__INFO_KUERZEL___meldung

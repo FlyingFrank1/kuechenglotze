@@ -1,6 +1,6 @@
-// kg-uhr-card – schlichte Uhr ohne Kartenrahmen für die Küchenglotze
+// infodisplay-uhr-card – schlichte Uhr ohne Kartenrahmen fürs Infodisplay
 (() => {
-  class KgUhrCard extends HTMLElement {
+  class InfodisplayUhrCard extends HTMLElement {
     setConfig(c) { this.c = c || {}; }
     set hass(h) { this._start(); }
     connectedCallback() { this._start(); }
@@ -19,5 +19,5 @@
     }
     getCardSize() { return 2; }
   }
-  if (!customElements.get('kg-uhr-card')) customElements.define('kg-uhr-card', KgUhrCard);
+  if (!customElements.get('infodisplay-uhr-card')) customElements.define('infodisplay-uhr-card', InfodisplayUhrCard);
 })();

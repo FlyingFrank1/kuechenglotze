@@ -1,6 +1,6 @@
-// Bilderrahmen-Karte für die Küchenglotze – Galerie, Upload, Pausieren, Löschen – v4 (Einzelauswahl, Android-fest, Cartoon-Schalter)
+// Bilderrahmen-Karte fürs Infodisplay – Galerie, Upload, Pausieren, Löschen – v4 (Einzelauswahl, Android-fest, Cartoon-Schalter)
 (() => {
-  const WEBHOOK = '/api/webhook/__KG_WEBHOOK_ID__';
+  const WEBHOOK = '/api/webhook/__INFO_WEBHOOK_ID__';
   const ORDNER = {
     aktiv: 'media-source://media_source/local/bilderrahmen',
     pausiert: 'media-source://media_source/local/bilderrahmen_pause',
@@ -55,7 +55,7 @@
 
     _cartoonsZeigen() {
       const cb = this.$ && this.$('cartoons');
-      const st = this._hass && this._hass.states['input_boolean.kuchenglotze_cartoons'];
+      const st = this._hass && this._hass.states['input_boolean.infodisplay_cartoons'];
       if (!cb) return;
       cb.parentElement.style.display = st ? '' : 'none';
       if (st) cb.checked = st.state === 'on';
@@ -73,7 +73,7 @@
       this.shadowRoot.innerHTML = `
         <style>${CSS}</style>
         <div class="wrap">
-          <h1>🖼️ Bilderrahmen Küchenglotze</h1>
+          <h1>🖼️ Bilderrahmen</h1>
           <p class="sub" id="zaehler">Lade …</p>
           <div class="box">
             <label class="upwrap" id="upwrap"><div class="btn" id="up">📷 Foto hochladen</div></label>
@@ -100,7 +100,7 @@
       $('t_pausiert').onclick = () => this._zeige('pausiert');
       $('gross').onclick = () => { $('gross').style.display = 'none'; };
       $('cartoons').onchange = (e) => {
-        this._hass.callService('input_boolean', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.kuchenglotze_cartoons' });
+        this._hass.callService('input_boolean', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.infodisplay_cartoons' });
       };
       this._cartoonsZeigen();
     }
@@ -298,5 +298,5 @@
 
   if (!customElements.get('bilderrahmen-card')) customElements.define('bilderrahmen-card', BilderrahmenCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: 'bilderrahmen-card', name: 'Bilderrahmen', description: 'Fotos für den Bilderrahmen der Küchenglotze verwalten' });
+  window.customCards.push({ type: 'bilderrahmen-card', name: 'Bilderrahmen', description: 'Fotos für den Bilderrahmen verwalten' });
 })();

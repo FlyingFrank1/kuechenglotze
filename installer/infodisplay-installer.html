@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infodisplay – Installer</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --karte: #ffffff; --text: #22211f; --leise: #6b675f; --linie: #ddd7cb;
+    --akzent: #c0392b; --akzent-weich: #f6e1dd; --ok: #2e7d4f; --warn: #b7791f; --feld: #fbfaf7;
+    --schatten: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17171a; --karte: #222226; --text: #ecebe8; --leise: #a19d95; --linie: #38373c;
+      --akzent: #e5584a; --akzent-weich: #3a2422; --ok: #5cc28a; --warn: #e0a64a; --feld: #1c1c20; --schatten: none; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 28px 20px 8px; max-width: 920px; margin: 0 auto; }
+  .marke { display: flex; align-items: center; gap: 12px; }
+  .marke .tv { width: 44px; height: 32px; border: 3px solid var(--text); border-radius: 6px; position: relative; flex: none; }
+  .marke .tv::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 16px; height: 3px; margin-left: -8px; background: var(--text); }
+  .marke .tv i { position: absolute; left: 3px; right: 3px; top: 3px; height: 6px; background: var(--akzent); }
+  h1 { font-size: 1.7rem; margin: 0; letter-spacing: -.01em; }
+  header p { color: var(--leise); margin: 6px 0 0; }
+  main { max-width: 920px; margin: 0 auto; padding: 8px 20px 80px; }
+  .schritte { display: flex; gap: 6px; margin: 18px 0 18px; flex-wrap: wrap; }
+  .schritte span { padding: 5px 12px; border-radius: 999px; background: var(--karte); border: 1px solid var(--linie); color: var(--leise); font-size: .85rem; }
+  .schritte span.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  section.karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; box-shadow: var(--schatten); }
+  section.karte > h2 { font-size: 1.1rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  section.karte > p.hilfe, .hilfe { color: var(--leise); font-size: .88rem; margin: 2px 0 12px; }
+  .modul > h2 label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .modul.aus .inhalt { display: none; }
+  .modul.aus { opacity: .8; }
+  .raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; }
+  label.feld { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--leise); }
+  label.feld b { color: var(--text); font-weight: 600; font-size: .9rem; }
+  input[type=text], input[type=password], input[type=number], input[type=time], select {
+    font: inherit; color: var(--text); background: var(--feld); border: 1px solid var(--linie); border-radius: 9px; padding: 8px 10px; width: 100%; }
+  input:focus, select:focus { outline: 2px solid var(--akzent); outline-offset: 1px; }
+  select[multiple] { min-height: 110px; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--akzent); }
+  .zeile-check { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+  button { font: inherit; border-radius: 10px; border: 1px solid var(--linie); background: var(--feld); color: var(--text); padding: 8px 14px; cursor: pointer; }
+  button.haupt { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 600; padding: 11px 20px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .knopfleiste { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .liste-eintrag { border: 1px dashed var(--linie); border-radius: 10px; padding: 12px; margin: 10px 0; position: relative; }
+  .liste-eintrag .weg { position: absolute; top: 8px; right: 8px; padding: 2px 9px; }
+  .status { font-size: .9rem; margin-top: 8px; }
+  .status.ok { color: var(--ok); } .status.fehler { color: var(--akzent); } .status.warn { color: var(--warn); }
+  table.plan { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.plan td, table.plan th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linie); vertical-align: top; }
+  .marke-neu { color: var(--ok); font-weight: 600; } .marke-da { color: var(--warn); font-weight: 600; }
+  pre.log { background: var(--feld); border: 1px solid var(--linie); border-radius: 10px; padding: 12px; max-height: 340px; overflow: auto; font-size: .82rem; white-space: pre-wrap; }
+  textarea.code { width: 100%; min-height: 180px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--feld); color: var(--text); border: 1px solid var(--linie); border-radius: 10px; padding: 10px; }
+  details { border: 1px solid var(--linie); border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--feld); }
+  details summary { cursor: pointer; font-weight: 600; }
+  .pille { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; border: 1px solid var(--linie); color: var(--leise); }
+  .pille.ok { color: var(--ok); border-color: var(--ok); } .pille.fehlt { color: var(--akzent); border-color: var(--akzent); }
+  .versteckt { display: none !important; }
+  a { color: var(--akzent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="marke"><div class="tv"><i></i></div><h1>Infodisplay – Installer</h1></div>
+  <p>Macht aus jedem Fernseher oder Monitor mit Fire TV ein Infodisplay mit Bilderrahmen und Eilmeldungen. Mehrere Displays? Installer einfach einmal pro Display ausführen. Es wird nichts überschrieben, was es schon gibt – außer du willst das ausdrücklich.</p>
+  <div class="schritte" id="schritte"><span data-s="1" class="an">1 · Verbinden</span><span data-s="2">2 · Einstellungen</span><span data-s="3">3 · Vorschau</span><span data-s="4">4 · Installieren</span><span data-s="5">5 · Restliche Schritte</span></div>
+</header>
+<main>
+
+<!-- 1 Verbinden -->
+<section class="karte" id="s1">
+  <h2>Mit Home Assistant verbinden</h2>
+  <p class="hilfe">Liegt diese Datei in <code>/config/www/</code> und ist über <code>/local/…</code> geöffnet, wird deine aktuelle Anmeldung benutzt. Sonst: Adresse eintragen und ein <b>langlebiges Zugriffstoken</b> einfügen (Profil → Sicherheit → Langlebige Zugriffstoken). Das Token wird nirgends gespeichert.</p>
+  <div class="raster">
+    <label class="feld"><b>Adresse von Home Assistant</b><input type="text" id="ha_url" placeholder="http://homeassistant.local:8123"></label>
+    <label class="feld"><b>Zugriffstoken</b><input type="password" id="ha_token" placeholder="leer lassen = aktuelle Anmeldung"></label>
+  </div>
+  <div class="knopfleiste"><button class="haupt" id="verbinden">Verbinden</button><span class="status" id="verbinden_status"></span></div>
+  <div id="voraussetzungen" class="versteckt" style="margin-top:14px"></div>
+</section>
+
+<!-- 2 Einstellungen -->
+<div id="s2" class="versteckt">
+  <section class="karte">
+    <h2>Grundlagen</h2>
+    <p class="hilfe">Ohne diese Angaben geht es nicht.</p>
+    <div class="raster">
+      <label class="feld"><b>Name des Displays</b><input type="text" id="anzeige_name" value="Infodisplay"><span>z. B. „Küche“, „Flur-TV“ – erscheint in Automationen und Meldungen</span></label>
+      <label class="feld"><b>Kürzel für Entitäts-IDs</b><input type="text" id="kuerzel" readonly><span>ergibt sich aus dem Namen</span></label>
+      <label class="feld"><b>Adresse des Dashboards</b><input type="text" id="dashboard_url"><span>Muss einen Bindestrich enthalten</span></label>
+      <label class="feld"><b>Fire-TV-Stick (ADB)</b><select id="fire_tv"></select><span>Integration „Android Debug Bridge“</span></label>
+      <label class="feld"><b>Fernseher (optional)</b><select id="tv" data-leer="– keiner –"></select><span>Zum direkten Ausschalten, falls CEC nicht klappt</span></label>
+      <label class="feld"><b>Adresse, unter der der Stick HA erreicht</b><input type="text" id="ha_url_lan" placeholder="http://192.168.1.10:8123"></label>
+      <label class="feld"><b>Wetter</b><select id="wetter"></select></label>
+      <label class="feld"><b>Handy für Hinweise</b><select id="handy"></select><span>Push bei Stick-Ausfall, Batterie-Warnung</span></label>
+      <label class="feld"><b>Theme fürs Infodisplay (optional)</b><select id="theme" data-leer="– Standard –"></select></label>
+      <label class="feld"><b>Personen im Haushalt</b><select id="personen" multiple></select><span>Strg/Cmd für Mehrfachauswahl</span></label>
+      <label class="feld"><b>HA-Benutzer, mit dem der Stick angemeldet ist</b><select id="kiosk_benutzer" multiple></select><span>Nur für diese Benutzer läuft der Kiosk-Modus</span></label>
+    </div>
+  </section>
+
+  <section class="karte">
+    <h2>Infos auf dem Display</h2>
+    <p class="hilfe">Alles optional – was leer bleibt, wird nicht angezeigt.</p>
+    <div class="raster">
+      <label class="feld"><b>Abfall-Sensor</b><select id="abfall" data-leer="– keiner –"></select><span>z. B. Waste Collection Schedule (Zustand „Gelb in 2 Tagen (Mo, 15.12.)“)</span></label>
+      <label class="feld"><b>Einkaufsliste</b><select id="einkauf" data-leer="– keine –"></select></label>
+      <label class="feld"><b>Heizungen</b><select id="heizungen" multiple></select><span>Werden in der Info-Ansicht gezeigt, wenn sie heizen</span></label>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="anfahrt">
+    <h2><label><input type="checkbox" class="schalter"> Bei Annäherung einschalten</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Der Fernseher geht an, wenn jemand die Zone betritt und noch niemand zu Hause ist.</p>
+      <div class="raster">
+        <label class="feld"><b>Zone</b><select id="zone_anfahrt"></select></label>
+        <label class="zeile-check"><input type="checkbox" id="zone_neu"> Neue Zone „Fast zuhause“ anlegen (1 km um das Zuhause, passiv)</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="meldungen">
+    <h2><label><input type="checkbox" class="schalter" checked> Eigene Eilmeldungen</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Jede Push an ein Handy (notify.mobile_app_…) erscheint ohnehin als Eilmeldung. Hier kommen Meldungen ohne Push dazu.</p>
+      <div class="raster">
+        <label class="feld"><b>Kaffee fertig (binärer Sensor)</b><select id="kaffee" data-leer="– aus –"></select></label>
+        <label class="feld"><b>Name der Kaffeemaschine</b><input type="text" id="kaffee_name" value="Kaffeemaschine"></label>
+        <label class="feld"><b>„… ist nach Hause gekommen“ für</b><select id="personen_meldung" multiple></select></label>
+        <label class="feld"><b>E-Auto lädt (binärer Sensor)</b><select id="eauto_laedt" data-leer="– aus –"></select><span>Meldung, wenn der Sensor von an auf aus geht</span></label>
+        <label class="feld"><b>Name des E-Autos</b><input type="text" id="eauto_name" value="Das Auto"></label>
+        <label class="feld"><b>Text dazu</b><input type="text" id="eauto_text" value="Ladevorgang beendet"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="geraete">
+    <h2><label><input type="checkbox" class="schalter"> Restlaufzeit-Balken</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Laufende Geräte erscheinen oben links im Bilderrahmen mit Fortschritt und Restzeit.</p>
+      <div id="geraete_liste"></div>
+      <button id="geraet_dazu">+ Gerät</button>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="drucker">
+    <h2><label><input type="checkbox" class="schalter"> Druck-Livebild (3D-Drucker)</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Kurz vor Druckende wird das Kamerabild des Druckers zum Hintergrund im Bilderrahmen.</p>
+      <div id="drucker_liste"></div>
+      <button id="drucker_dazu">+ Drucker</button>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="batterie">
+    <h2><label><input type="checkbox" class="schalter"> Batterie-Wächter</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Überwacht Batterie-Sensoren (z. B. Heizungsthermostate): Push mit „Gesehen“-Knopf und Eilmeldung, bis du bestätigst.</p>
+      <div class="raster">
+        <label class="feld"><b>Muster für die Batterie-Sensoren (regulärer Ausdruck)</b><input type="text" id="batterie_muster" value="binary_sensor\.heizung_.*_battery_low$"></label>
+        <div class="feld"><b>Treffer</b><span id="batterie_treffer">–</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="termine">
+    <h2><label><input type="checkbox" class="schalter"> Termine</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Termine von heute und (ab dem Nachmittag) von morgen. Braucht eine YAML-Paketdatei – die zeigt dir der Installer am Ende fertig ausgefüllt.</p>
+      <div class="raster">
+        <label class="feld"><b>Kalender</b><select id="kalender"></select></label>
+        <label class="feld"><b>Morgen-Termine ab (Uhr)</b><input type="number" id="morgen_ab" min="0" max="23" value="16"></label>
+        <label class="feld"><b>Stichwort für Bereitschaftsdienst (optional)</b><input type="text" id="bereitschaft" placeholder="z. B. Rufbereitschaft"><span>Mehrtägiger Termin mit genau diesem Titel → „noch X Tage Bereitschaft“</span></label>
+        <label class="feld"><b>Bereitschaft endet am letzten Tag um (Uhr)</b><input type="number" id="bereitschaft_ende" min="0" max="23" value="12"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="bus">
+    <h2><label><input type="checkbox" class="schalter"> Bus-Abfahrt</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Nächste Abfahrt in einem Zeitfenster am Morgen. Sensor z. B. aus der Integration „Open Public Transport“ (Attribut <code>departures</code>).</p>
+      <div class="raster">
+        <label class="feld"><b>Abfahrts-Sensor</b><select id="bus_sensor"></select></label>
+        <label class="feld"><b>Anzeigename</b><input type="text" id="bus_name" value="Der Schulbus"></label>
+        <label class="feld"><b>Von</b><input type="time" id="bus_von" value="06:30"></label>
+        <label class="feld"><b>Bis</b><input type="time" id="bus_bis" value="07:30"></label>
+        <label class="zeile-check"><input type="checkbox" id="bus_werktags" checked> Nur Montag bis Freitag</label>
+        <label class="zeile-check"><input type="checkbox" id="bus_live"> Echtzeit-Verspätung anzeigen</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="schule">
+    <h2><label><input type="checkbox" class="schalter"> Unterrichtsausfall (WebUntis)</label></h2>
+    <div class="inhalt">
+      <p class="hilfe">Ausfälle als Eilmeldung, Push und in der Laufschrift. Braucht die WebUntis-Integration und eine YAML-Paketdatei (kommt am Ende fertig ausgefüllt).</p>
+      <div id="kinder_liste"></div>
+      <button id="kind_dazu">+ Kind</button>
+    </div>
+  </section>
+
+  <section class="karte modul" data-modul="cartoons">
+    <h2><label><input type="checkbox" class="schalter"> NICHTLUSTIG-Cartoons</label></h2>
+    <div class="inhalt"><p class="hilfe">Jeden Morgen 12 zufällige Cartoons von joscha.com im Bilderrahmen, ein- und ausschaltbar in der Foto-Karte. Braucht eine YAML-Paketdatei (kommt am Ende) und einen Neustart.</p></div>
+  </section>
+
+  <section class="karte">
+    <h2>Bestehende Einträge</h2>
+    <label class="zeile-check"><input type="checkbox" id="ueberschreiben"> Bereits vorhandene Automationen, Skripte und das Dashboard überschreiben</label>
+    <p class="hilfe">Standard: Was es schon gibt, bleibt unverändert und wird übersprungen.</p>
+    <div class="knopfleiste"><button class="haupt" id="zur_vorschau">Weiter zur Vorschau</button><button id="einst_speichern">Einstellungen als Datei sichern</button><label class="pille" style="cursor:pointer">Einstellungen laden<input type="file" id="einst_laden" accept=".json" class="versteckt"></label><span class="status" id="formular_status"></span></div>
+  </section>
+</div>
+
+<!-- 3 Vorschau -->
+<section class="karte versteckt" id="s3">
+  <h2>Vorschau</h2>
+  <p class="hilfe">Das wird angelegt. <span class="marke-neu">neu</span> = wird erstellt, <span class="marke-da">vorhanden</span> = wird übersprungen (oder überschrieben, wenn ausgewählt).</p>
+  <table class="plan"><thead><tr><th>Art</th><th>Name</th><th>Status</th></tr></thead><tbody id="plan"></tbody></table>
+  <div class="knopfleiste"><button id="zurueck">Zurück</button><button class="haupt" id="installieren">Installieren</button></div>
+</section>
+
+<!-- 4 Installieren -->
+<section class="karte versteckt" id="s4">
+  <h2>Installation</h2>
+  <pre class="log" id="log"></pre>
+  <div class="knopfleiste"><button class="haupt versteckt" id="weiter_rest">Weiter zu den restlichen Schritten</button></div>
+</section>
+
+<!-- 5 Rest -->
+<section class="karte versteckt" id="s5">
+  <h2>Restliche Schritte</h2>
+  <p class="hilfe">Diese Teile kann der Installer nicht selbst erledigen – alles ist aber schon mit deinen Angaben ausgefüllt.</p>
+  <div id="rest"></div>
+</section>
+
+</main>
+<script>
+const VORLAGEN = {"yaml": {"automationen/infodisplay_an_kiosk.yaml": {"id": "1794673301155", "alias": "__INFO_NAME__: An & Kiosk", "description": "Weckt den Fire TV (der Fernseher geht per CEC mit an) und startet Fully Kiosk mit dem Infodisplay. Bei Annäherung (Zone für die Anfahrt, nur wenn niemand zu Hause ist), wochentags um 06:00 Uhr und am Wochenende um 09:00 Uhr, jeweils nur wenn jemand zu Hause ist. Zusätzlich sofort, sobald nach „niemand zu Hause“ wieder jemand heimkommt (Zone Home von 0 auf mindestens 1), außer nachts zwischen 01:00 und 06:10 Uhr.", "triggers": [{"entity_id": "__INFO_PERSONEN__", "event": "enter", "id": "anfahrt", "trigger": "zone", "zone": "__INFO_ZONE_ANFAHRT__", "info_wenn": "ZONE_ANFAHRT"}, {"at": "06:00:00", "id": "morgens", "trigger": "time"}, {"trigger": "time", "at": "09:00:00", "id": "wochenende"}, {"trigger": "state", "entity_id": "zone.home", "from": "0", "not_to": ["unavailable", "unknown"], "id": "heimkehr"}], "conditions": [{"condition": "or", "conditions": [{"condition": "and", "conditions": [{"condition": "trigger", "id": "anfahrt"}, {"below": 1, "condition": "numeric_state", "entity_id": "zone.home"}], "info_wenn": "ZONE_ANFAHRT"}, {"condition": "and", "conditions": [{"condition": "trigger", "id": "morgens"}, {"condition": "time", "weekday": ["mon", "tue", "wed", "thu", "fri"]}, {"above": 0, "condition": "numeric_state", "entity_id": "zone.home"}]}, {"condition": "and", "conditions": [{"condition": "trigger", "id": "wochenende"}, {"condition": "time", "weekday": ["sat", "sun"]}, {"condition": "numeric_state", "entity_id": "zone.home", "above": 0}]}, {"condition": "and", "conditions": [{"condition": "trigger", "id": "heimkehr"}, {"condition": "time", "after": "06:10:00", "before": "01:00:00"}]}]}], "actions": [{"action": "media_player.turn_on", "target": {"entity_id": "__INFO_FIRE_TV__"}}, {"delay": {"seconds": 10}}, {"action": "androidtv.adb_command", "target": {"entity_id": "__INFO_FIRE_TV__"}, "data": {"command": "am start -a android.intent.action.VIEW -d '__INFO_HA_URL__/__INFO_DASHBOARD_URL__/info' -n de.ozerov.fully/.MainActivity"}, "note": "Öffnet Fully immer direkt mit der Infodisplay-Ansicht (unabhängig von der Start-URL in Fully)."}], "mode": "single"}, "automationen/infodisplay_aus.yaml": {"id": "1794673302012", "alias": "__INFO_NAME__: Aus", "description": "Schaltet den Fernseher direkt über seine eigene Integration aus (viele Sticks schicken kein CEC-Standby) und legt den Fire TV schlafen, wenn 10 Minuten niemand zu Hause ist.", "triggers": [{"below": 1, "entity_id": "zone.home", "for": {"minutes": 10}, "id": "alle_weg", "trigger": "numeric_state"}], "conditions": [], "actions": [{"action": "media_player.turn_off", "target": {"entity_id": "__INFO_TV__"}, "continue_on_error": true, "note": "Fernseher selbst (z. B. Samsung-TV-Integration, Netzwerk-Befehl).", "info_wenn": "TV"}, {"action": "media_player.turn_off", "target": {"entity_id": "__INFO_FIRE_TV__"}}], "mode": "single"}, "automationen/infodisplay_batterie_eilmeldung.yaml": {"id": "1795382709210", "alias": "Batterie: Eilmeldung __INFO_NAME__", "description": "Alle 30 Minuten eine Eilmeldung auf dem Display „__INFO_NAME__“, solange ein Batteriegerät Probleme hat, die Warnung nicht am Handy bestätigt wurde, jemand zu Hause ist und der Fernseher läuft (07–22 Uhr).", "triggers": [{"minutes": "/30", "trigger": "time_pattern"}], "conditions": [{"condition": "not", "conditions": [{"condition": "state", "entity_id": "sensor.batterie_probleme", "state": ["ok", "unknown", "unavailable"]}]}, {"condition": "state", "entity_id": "input_boolean.batterie_warnung_bestatigt", "state": "off"}, {"above": 0, "condition": "numeric_state", "entity_id": "zone.home"}, {"after": "07:00:00", "before": "22:00:00", "condition": "time"}, {"condition": "not", "conditions": [{"condition": "state", "entity_id": "__INFO_FIRE_TV__", "state": ["off", "standby", "unavailable", "unknown"]}]}], "actions": [{"action": "script.__INFO_KUERZEL___meldung_anzeigen", "data": {"dauer": {"seconds": 5}, "icon": "mdi:battery-alert", "text": "{{ states('sensor.batterie_probleme') }}", "titel": "Batterie prüfen"}}], "mode": "single"}, "automationen/infodisplay_batterie_push.yaml": {"id": "1795382701219", "alias": "Batterie: Warnung per Push", "description": "Push an dein Handy, sobald ein Heizungsthermostat eine schwache Batterie meldet oder sich seit 2 Std. nicht meldet (sensor.batterie_probleme). Erinnerung täglich 18 Uhr, bis am Handy bestätigt oder alles wieder ok ist. Bestätigung stoppt auch die Eilmeldungen auf dem Display „__INFO_NAME__“.", "triggers": [{"entity_id": "sensor.batterie_probleme", "id": "neu", "not_to": ["ok", "unknown", "unavailable"], "trigger": "state"}, {"at": "18:00:00", "id": "abend", "trigger": "time"}, {"entity_id": "sensor.batterie_probleme", "id": "alles_ok", "to": "ok", "trigger": "state"}, {"event_data": {"action": "BATTERIE_OK"}, "event_type": "mobile_app_notification_action", "id": "bestaetigt", "trigger": "event"}], "conditions": [], "actions": [{"choose": [{"conditions": [{"condition": "trigger", "id": "neu"}, {"condition": "template", "note": "Nur wenn ein Gerät neu dazugekommen ist, nicht wenn eins repariert wurde.", "value_template": "{% set alt = (trigger.from_state.state if trigger.from_state else '').split(', ') %}{{ trigger.to_state.state.split(', ') | reject('in', alt) | list | count > 0 }}"}], "sequence": [{"action": "input_boolean.turn_off", "target": {"entity_id": "input_boolean.batterie_warnung_bestatigt"}}, {"action": "script.turn_on", "target": {"entity_id": "script.infodisplay_batterie_push_senden"}}]}, {"conditions": [{"condition": "trigger", "id": "abend"}, {"condition": "not", "conditions": [{"condition": "state", "entity_id": "sensor.batterie_probleme", "state": ["ok", "unknown", "unavailable"]}]}, {"condition": "state", "entity_id": "input_boolean.batterie_warnung_bestatigt", "state": "off"}], "sequence": [{"action": "script.turn_on", "target": {"entity_id": "script.infodisplay_batterie_push_senden"}}]}, {"conditions": [{"condition": "trigger", "id": "alles_ok"}], "sequence": [{"action": "input_boolean.turn_off", "target": {"entity_id": "input_boolean.batterie_warnung_bestatigt"}}, {"action": "notify.__INFO_HANDY__", "continue_on_error": true, "data": {"data": {"tag": "batterie_warnung"}, "message": "clear_notification"}}]}, {"conditions": [{"condition": "trigger", "id": "bestaetigt"}], "sequence": [{"action": "input_boolean.turn_on", "target": {"entity_id": "input_boolean.batterie_warnung_bestatigt"}}, {"action": "notify.__INFO_HANDY__", "continue_on_error": true, "data": {"data": {"tag": "batterie_warnung"}, "message": "clear_notification"}}]}]}], "max": 10, "mode": "queued"}, "automationen/infodisplay_cartoons.yaml": {"id": "1796142722043", "alias": "Infodisplay: Cartoons", "description": "Holt täglich um 04:00 Uhr 12 neue zufällige NICHTLUSTIG-Cartoons (joscha.com) in den Bilderrahmen und ersetzt die vom Vortag. Schalter 'Infodisplay Cartoons' an = sofort holen, aus = Cartoons entfernen.", "triggers": [{"at": "04:00:00", "id": "taeglich", "trigger": "time"}, {"entity_id": "input_boolean.infodisplay_cartoons", "id": "an", "to": "on", "trigger": "state"}, {"entity_id": "input_boolean.infodisplay_cartoons", "id": "aus", "to": "off", "trigger": "state"}], "conditions": [], "actions": [{"choose": [{"conditions": [{"condition": "trigger", "id": ["taeglich", "an"]}, {"condition": "state", "entity_id": "input_boolean.infodisplay_cartoons", "state": "on"}], "sequence": [{"action": "shell_command.infodisplay_cartoons_holen", "continue_on_error": true, "response_variable": "ergebnis"}]}, {"conditions": [{"condition": "trigger", "id": "aus"}], "sequence": [{"action": "shell_command.infodisplay_cartoons_entfernen"}]}]}], "mode": "queued"}, "automationen/infodisplay_druck_livebild.yaml": {"id": "__INFO_KUERZEL___druck_livebild___INFO_DRUCKER_KEY__", "alias": "__INFO_NAME__: Druck-Livebild __INFO_DRUCKER_NAME__", "description": "Zeigt kurz vor Druckende das Livebild der Druckerkamera als Hintergrund im Bilderrahmen von „__INFO_NAME__“ (über input_text.__INFO_KUERZEL___live_kamera). Bei Druckende, Abbruch oder spätestens nach 30 Minuten wieder „aus“.", "triggers": [{"trigger": "numeric_state", "entity_id": "__INFO_DRUCKER_REST__", "below": "__INFO_DRUCKER_SCHWELLE__", "id": "start"}, {"trigger": "state", "entity_id": "__INFO_DRUCKER_STATUS__", "not_to": "__INFO_DRUCKER_DRUCKT__", "id": "ende"}, {"trigger": "state", "entity_id": "__INFO_DRUCKER_REST__", "to": "0", "for": {"minutes": 1}, "id": "ende"}, {"trigger": "state", "entity_id": "input_text.__INFO_KUERZEL___live_kamera", "to": "__INFO_DRUCKER_KEY__", "for": {"minutes": 30}, "id": "ende"}], "conditions": [], "actions": [{"choose": [{"conditions": [{"condition": "trigger", "id": "start"}, {"condition": "template", "note": "Kein Start nach HA-Neustart oder Sensor-Aussetzer.", "value_template": "{{ trigger.platform == 'numeric_state' and trigger.from_state is not none and is_number(trigger.from_state.state) }}"}, {"condition": "state", "entity_id": "__INFO_DRUCKER_STATUS__", "state": "__INFO_DRUCKER_DRUCKT__"}, {"condition": "numeric_state", "entity_id": "__INFO_DRUCKER_REST__", "above": 0}], "sequence": [{"action": "input_text.set_value", "target": {"entity_id": "input_text.__INFO_KUERZEL___live_kamera"}, "data": {"value": "__INFO_DRUCKER_KEY__"}}]}, {"conditions": [{"condition": "trigger", "id": "ende"}, {"condition": "state", "entity_id": "input_text.__INFO_KUERZEL___live_kamera", "state": "__INFO_DRUCKER_KEY__"}], "sequence": [{"action": "input_text.set_value", "target": {"entity_id": "input_text.__INFO_KUERZEL___live_kamera"}, "data": {"value": "aus"}}]}]}], "max": 5, "mode": "queued"}, "automationen/infodisplay_fire_tv_nicht_erreichbar.yaml": {"id": "1795619188357", "alias": "__INFO_NAME__: Fire TV nicht erreichbar → Push", "description": "Meldet per Push, wenn der Fire TV von „__INFO_NAME__“ (ADB) länger als 30 Minuten nicht erreichbar ist, und wenn er danach wieder da ist.", "triggers": [{"entity_id": "__INFO_FIRE_TV__", "for": "00:30:00", "id": "weg", "to": "unavailable", "trigger": "state"}, {"entity_id": "__INFO_FIRE_TV__", "from": "unavailable", "id": "wieder_da", "not_to": ["unavailable", "unknown"], "trigger": "state"}], "actions": [{"choose": [{"conditions": [{"condition": "trigger", "id": "weg"}], "sequence": [{"action": "notify.__INFO_HANDY__", "data": {"data": {"tag": "firetv___INFO_KUERZEL___offline", "priority": "high", "ttl": 0, "importance": "high"}, "message": "Der Fire TV von „__INFO_NAME__“ ist seit 30 Minuten nicht erreichbar (ADB). Kiosk und Automationen funktionieren gerade nicht.", "title": "📺 __INFO_NAME__"}}]}, {"conditions": [{"condition": "trigger", "id": "wieder_da"}, "{{ (now() - trigger.from_state.last_changed).total_seconds() > 1800 }}"], "sequence": [{"action": "notify.__INFO_HANDY__", "data": {"data": {"tag": "firetv___INFO_KUERZEL___offline", "priority": "high", "ttl": 0, "importance": "high"}, "message": "Der Fire TV von „__INFO_NAME__“ ist wieder erreichbar.", "title": "📺 __INFO_NAME__"}}]}]}], "mode": "single"}, "automationen/infodisplay_kiosk_nach_neustart.yaml": {"id": "1794693588295", "alias": "__INFO_NAME__: Kiosk nach Neustart starten", "description": "Wenn der Fire-TV-Stick nach Neustart oder Stromausfall wieder erreichbar ist, wird Fully Kiosk per ADB gestartet (Fully startet auf Fire OS nicht zuverlässig von selbst). Nur wenn jemand zu Hause ist, damit der Fernseher nicht nachts/bei Abwesenheit angeht. Bestätigt vorher den Fire-OS-Hinweis „Fernbedienung nicht erkannt“ und startet Fully zweimal (nach dem Boot drängt sich der Fire-TV-Startbildschirm sonst wieder nach vorn).", "triggers": [{"entity_id": "__INFO_FIRE_TV__", "for": {"seconds": 30}, "from": "unavailable", "trigger": "state"}, {"event": "start", "trigger": "homeassistant"}], "conditions": [{"above": 0, "condition": "numeric_state", "entity_id": "zone.home"}, {"condition": "not", "conditions": [{"condition": "state", "entity_id": "__INFO_FIRE_TV__", "state": ["unavailable", "off"]}]}], "actions": [{"delay": {"seconds": 20}}, {"action": "androidtv.adb_command", "data": {"command": "input keyevent 23; sleep 2; am start -n de.ozerov.fully/.MainActivity"}, "target": {"entity_id": "__INFO_FIRE_TV__"}}, {"delay": {"seconds": 40}}, {"action": "androidtv.adb_command", "data": {"command": "am start -n de.ozerov.fully/.MainActivity"}, "target": {"entity_id": "__INFO_FIRE_TV__"}}], "mode": "single"}, "automationen/infodisplay_meldungen.yaml": {"id": "1794678686192", "alias": "__INFO_NAME__: Meldungen", "description": "Eigene Eilmeldungen für „__INFO_NAME__“ für Ereignisse OHNE Handy-Push: Kaffee fertig, Heimkehr, E-Auto fertig geladen. Alles mit Push läuft über „__INFO_NAME__: Push-Meldungen als Eilmeldung“.", "triggers": [{"entity_id": "__INFO_KAFFEE__", "from": "off", "id": "kaffee", "to": "on", "trigger": "state", "info_wenn": "KAFFEE"}, {"entity_id": "__INFO_PERSONEN_MELDUNG__", "id": "heimkehr", "not_from": ["home", "unavailable", "unknown"], "to": "home", "trigger": "state", "info_wenn": "PERSONEN_MELDUNG"}, {"entity_id": "__INFO_EAUTO_LAEDT__", "from": "on", "id": "eauto", "to": "off", "trigger": "state", "info_wenn": "EAUTO_LAEDT"}], "conditions": [], "actions": [{"choose": [{"info_wenn": "KAFFEE", "conditions": [{"condition": "trigger", "id": "kaffee"}], "sequence": [{"action": "script.__INFO_KUERZEL___meldung_anzeigen", "data": {"dauer": {"seconds": 8}, "icon": "mdi:coffee-maker", "text": "__INFO_KAFFEE_NAME__", "titel": "Kaffee ist fertig"}}]}, {"info_wenn": "PERSONEN_MELDUNG", "conditions": [{"condition": "trigger", "id": "heimkehr"}], "sequence": [{"action": "script.__INFO_KUERZEL___meldung_anzeigen", "data": {"dauer": {"seconds": 8}, "icon": "mdi:home-account", "text": "Willkommen daheim", "titel": "{{ trigger.to_state.name }} ist nach Hause gekommen"}}]}, {"info_wenn": "EAUTO_LAEDT", "conditions": [{"condition": "trigger", "id": "eauto"}], "sequence": [{"action": "script.__INFO_KUERZEL___meldung_anzeigen", "data": {"dauer": {"seconds": 8}, "icon": "mdi:ev-station", "text": "__INFO_EAUTO_TEXT__", "titel": "__INFO_EAUTO_NAME__ ist fertig geladen"}}]}]}], "max": 10, "mode": "queued"}, "automationen/infodisplay_push_als_eilmeldung.yaml": {"id": "1794692500326", "alias": "__INFO_NAME__: Push-Meldungen als Eilmeldung", "description": "Spiegelt jede Push-Benachrichtigung an die Handys (notify.mobile_app_*) als Eilmeldung auf das Display „__INFO_NAME__“. Steuerbefehle (clear_notification, TTS, command_…) werden ignoriert. Gleiche Meldung an mehrere Handys wird nur einmal gezeigt; mehrere verschiedene Meldungen laufen nacheinander je 8 Sekunden.", "triggers": [{"event_data": {"domain": "notify"}, "event_type": "call_service", "trigger": "event"}], "conditions": [{"condition": "template", "value_template": "{% set s = trigger.event.data.service | default('') %}{% set m = (trigger.event.data.service_data.message | default('')) | string %}{{ s.startswith('mobile_app_') and m | trim != '' and m not in ['clear_notification', 'TTS', 'request_location_update', 'remove_channel'] and not m.startswith('command_') }}"}], "actions": [{"variables": {"p_icon": "{{ trigger.event.data.service_data.get('data', {}).get('notification_icon', 'mdi:bell-ring') if trigger.event.data.service_data.get('data') is mapping else 'mdi:bell-ring' }}", "p_text": "{% set d = trigger.event.data.service_data %}{{ ((d.message | default('')) | string | trim) if ((d.title | default('')) | string | trim) else '' }}", "p_titel": "{% set d = trigger.event.data.service_data %}{{ ((d.title | default('')) | string | trim) or ((d.message | default('')) | string | trim) }}"}}, {"if": [{"condition": "template", "value_template": "{{ p_titel[:100] == states('input_text.__INFO_KUERZEL___meldung_titel') and p_text[:255] == states('input_text.__INFO_KUERZEL___meldung_text') and (now() - states.input_text.__INFO_KUERZEL___meldung_titel.last_updated).total_seconds() < 20 }}"}], "then": [{"stop": "Gleiche Meldung lief gerade schon (z. B. an mehrere Handys geschickt)."}]}, {"action": "script.__INFO_KUERZEL___meldung_anzeigen", "data": {"dauer": {"seconds": 8}, "icon": "{{ p_icon }}", "text": "{{ p_text[:255] }}", "titel": "{{ p_titel[:100] }}"}}, {"delay": {"seconds": 9}}], "max": 15, "mode": "queued"}, "automationen/infodisplay_unterrichtsausfall.yaml": {"id": "__INFO_KUERZEL___unterrichtsausfall___INFO_KIND_SLUG__", "alias": "__INFO_NAME__: Unterrichtsausfall __INFO_KIND_NAME__", "description": "Fällt bei __INFO_KIND_NAME__ Unterricht aus, gibt es nach 60 s Sammelzeit eine Push mit allen Ausfällen des Tages (an die gewählten Handys; bei mehreren Displays nur bei einem eintragen, sonst kommt die Push doppelt). Betrifft der Ausfall heute oder morgen, kommt zusätzlich eine Eilmeldung auf dem Display „__INFO_NAME__“. Mehrere Ausfall-Meldungen hintereinander werden zu einer zusammengefasst (mode: restart).", "triggers": [{"options": {"event_type": ["cancelled"]}, "target": {"entity_id": "__INFO_KIND_EVENT__"}, "trigger": "event.received"}], "conditions": [], "actions": [{"delay": {"seconds": 60}}, {"variables": {"datum": "{% set nl = state_attr('__INFO_KIND_EVENT__', 'new_lesson') %}{{ as_local(as_datetime(nl.start)).date().isoformat() if nl and nl.start else now().date().isoformat() }}", "kind": "__INFO_KIND_NAME__"}}, {"action": "webuntis.get_timetable", "continue_on_error": true, "data": {"apply_filter": true, "compact_result": true, "compact_tolerance_minutes": 10, "device_id": "__INFO_KIND_UNTIS_GERAET__", "end": "{{ datum }}", "show_cancelled": true, "start": "{{ datum }}"}, "response_variable": "tt"}, {"variables": {"tagtext": "{% set d = strptime(datum, '%Y-%m-%d').date() %}{% set tage = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'] %}{% if d == now().date() %}Heute{% elif d == (now() + timedelta(days=1)).date() %}Morgen{% else %}{{ tage[d.weekday()] }}, {{ d.strftime('%d.%m.') }}{% endif %}", "zeilen": "{% set ns = namespace(l=[]) %}{% for les in (tt.lessons if tt is defined and tt.lessons is defined else []) | selectattr('code', 'eq', 'cancelled') | sort(attribute='start') %}{% set s = as_local(as_datetime(les.start)) %}{% set e = as_local(as_datetime(les.end)) %}{% set m = namespace(found=false, out=[]) %}{% for x in ns.l %}{% if not m.found and x.n == les.name and (s - as_datetime(x.e)).total_seconds() <= 600 and s >= as_datetime(x.s) %}{% set m.out = m.out + [{'n': x.n, 's': x.s, 'e': e.isoformat()}] %}{% set m.found = true %}{% else %}{% set m.out = m.out + [x] %}{% endif %}{% endfor %}{% if not m.found %}{% set m.out = m.out + [{'n': les.name, 's': s.isoformat(), 'e': e.isoformat()}] %}{% endif %}{% set ns.l = m.out %}{% endfor %}{% set r = namespace(l=[]) %}{% for x in ns.l | sort(attribute='s') %}{% set r.l = r.l + [as_local(as_datetime(x.s)).strftime('%H:%M') ~ '–' ~ as_local(as_datetime(x.e)).strftime('%H:%M') ~ ' ' ~ x.n] %}{% endfor %}{{ r.l }}"}}, {"condition": "template", "value_template": "{{ zeilen | count > 0 }}"}, {"variables": {"text": "{{ tagtext }}: {{ zeilen | join(', ') }}", "titel": "🚫 {{ kind }}: Unterricht fällt aus"}}, {"repeat": {"for_each": "__INFO_KIND_HANDYS__", "sequence": [{"action": "notify.{{ repeat.item }}", "continue_on_error": true, "data": {"data": {"notification_icon": "mdi:school-outline", "tag": "untis_ausfall___INFO_KIND_SLUG___{{ datum }}"}, "message": "{{ text }}", "title": "{{ titel }}"}}]}}, {"if": [{"condition": "template", "value_template": "{{ tagtext in ['Heute', 'Morgen'] }}"}], "then": [{"action": "script.__INFO_KUERZEL___meldung_anzeigen", "data": {"dauer": {"seconds": 60}, "icon": "mdi:school-outline", "text": "{{ text }}", "titel": "{{ kind }}: Unterricht fällt aus"}}]}], "mode": "restart"}, "automationen/infodisplay_zurueck_zum_kiosk.yaml": {"id": "1795032924055", "alias": "__INFO_NAME__: Zurück zum Kiosk", "description": "Prüft alle 5 Minuten per ADB, welche App auf dem Fire TV vorne ist. Ist es nicht Fully und spielt/pausiert die vordere App nichts (Media-Session des Sticks, da HA dort immer nur „idle“ sieht), wird nach 4 Minuten nochmal geprüft; dann wird Fully wieder gestartet. Nur wenn jemand zu Hause ist und der Stick an ist.", "triggers": [{"minutes": "/5", "trigger": "time_pattern"}], "conditions": [{"above": 0, "condition": "numeric_state", "entity_id": "zone.home"}, {"condition": "not", "conditions": [{"condition": "state", "entity_id": "__INFO_FIRE_TV__", "state": ["off", "standby", "unavailable", "unknown", "playing", "paused"]}]}], "actions": [{"action": "androidtv.adb_command", "data": {"command": "f=$(dumpsys window | grep mCurrentFocus); echo \"$f\"; case \"$f\" in *de.ozerov.fully*) echo KIOSK;; esac; for p in $(dumpsys media_session | awk '/package=/{p=$1} /PlaybackState \\{state=[23],/{print p}' | sed 's/package=//'); do case \"$f\" in *$p*) echo PLAYING_FG;; esac; done"}, "note": "Antwort landet im Attribut adb_response.", "target": {"entity_id": "__INFO_FIRE_TV__"}}, {"delay": {"seconds": 2}}, {"if": [{"condition": "template", "value_template": "{% set r = state_attr('__INFO_FIRE_TV__', 'adb_response') or '' %}{{ 'KIOSK' in r or 'PLAYING_FG' in r }}"}], "then": [{"stop": "Fully ist vorne oder es läuft/pausiert ein Film."}]}, {"delay": {"minutes": 4}, "note": "Kurz Home gedrückt oder App gewechselt? 4 Minuten Schonfrist."}, {"if": [{"condition": "state", "entity_id": "__INFO_FIRE_TV__", "state": ["off", "standby", "unavailable", "unknown", "playing", "paused"]}], "then": [{"stop": "Inzwischen aus oder es läuft etwas."}]}, {"action": "androidtv.adb_command", "data": {"command": "f=$(dumpsys window | grep mCurrentFocus); echo \"$f\"; case \"$f\" in *de.ozerov.fully*) echo KIOSK;; esac; for p in $(dumpsys media_session | awk '/package=/{p=$1} /PlaybackState \\{state=[23],/{print p}' | sed 's/package=//'); do case \"$f\" in *$p*) echo PLAYING_FG;; esac; done"}, "target": {"entity_id": "__INFO_FIRE_TV__"}}, {"delay": {"seconds": 2}}, {"if": [{"condition": "template", "value_template": "{% set r = state_attr('__INFO_FIRE_TV__', 'adb_response') or '' %}{{ 'KIOSK' in r or 'PLAYING_FG' in r }}"}], "then": [{"stop": "Fully ist wieder vorne oder es läuft/pausiert ein Film."}]}, {"action": "androidtv.adb_command", "data": {"command": "am start -n de.ozerov.fully/.MainActivity"}, "target": {"entity_id": "__INFO_FIRE_TV__"}}], "max_exceeded": "silent", "mode": "single"}, "dashboard/infodisplay.yaml": {"kiosk_mode": {"user_settings": [{"kiosk": true, "users": "__INFO_KIOSK_BENUTZER__"}]}, "views": [{"cards": [{"custom_fields": {"banner": {"card": {"card": {"content": "<table width=\"100%\"><tr><td width=\"100\" valign=\"middle\"><ha-icon icon=\"{{ states('input_text.__INFO_KUERZEL___meldung_icon') }}\" style=\"--mdc-icon-size: 80px; color: var(--accent-color);\"><\/ha-icon><\/td><td valign=\"middle\"><h1>{{ states('input_text.__INFO_KUERZEL___meldung_titel') }}<\/h1>{% if states('input_text.__INFO_KUERZEL___meldung_text') not in ['', 'unknown', 'unavailable'] %}<h2>{{ states('input_text.__INFO_KUERZEL___meldung_text') }}<\/h2>{% endif %}<\/td><\/tr><\/table>", "type": "markdown"}, "conditions": [{"condition": "state", "entity": "timer.__INFO_KUERZEL___meldung", "state": "active"}], "type": "conditional"}}, "einkauf": {"card": {"entity": "__INFO_EINKAUF__", "hide_completed": true, "hide_create": true, "hide_section_headers": true, "item_tap_action": "toggle", "title": "🛒 Einkaufsliste", "type": "todo-list"}}, "gruss": "[[[\nconst h = new Date().getHours();\nconst g = h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo zusammen' : h < 22 ? 'Guten Abend' : 'Gute Nacht';\nconst d = new Date().toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'});\nreturn '<div style=\"font-size:46px;font-weight:700;line-height:1.1\">' + g + '<\/div>'\n     + '<div style=\"font-size:26px;opacity:.85;margin-top:6px\">' + d + '<\/div>';\n]]]", "heizung": {"card": {"content": "{% set heizungen = __INFO_HEIZUNGEN_JINJA__ %}{% set aktiv = heizungen | select('is_state_attr', 'hvac_action', 'heating') | list %}{% if aktiv | count == 0 %}### ✅ Alles ruhig – keine Heizung läuft{% else %}{% for e in aktiv %}### 🔥 {{ state_attr(e, 'friendly_name') | replace('Heizung ', '') }}: {{ state_attr(e, 'current_temperature') }} °C → {{ state_attr(e, 'temperature') }} °C\n{% endfor %}{% endif %}", "title": "Heizungen", "type": "markdown"}}, "info": "[[[\nconst CFG = __INFO_CONFIG__;\nconst esc = t => String(t).replace(/&/g, '&amp;').replace(/<\/g, '&lt;');\nconst hm = t => { const p = String(t || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };\nconst bus = (() => { if (!CFG.bus || !CFG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((CFG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(CFG.bus.von) || m > hm(CFG.bus.bis)) return null; const g = window.__infoBus || (window.__infoBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[CFG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!CFG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();\nconst busText = b => { const n = CFG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };\nconst busFarbe = b => !b.rt ? '#ffffff' : (b.delay >= 2 ? '#ef5350' : (b.delay <= -2 ? '#ffb74d' : '#81c784'));\nconst T = CFG.termine || {};\nconst ab = (T.morgen_ab_stunde === undefined || T.morgen_ab_stunde === null) ? 16 : T.morgen_ab_stunde;\nconst ber = T.bereitschaft || '';\nconst mehrtag = e => (e.rest === null || e.rest === undefined) ? '' : esc(e.titel) + ' · ' + (e.rest <= 0 ? 'letzter Tag' : 'noch ' + e.rest + (e.rest === 1 ? ' Tag' : ' Tage')) + (ber && e.titel === ber ? ' Bereitschaft' : '');\nconst th = !T.heute ? [] : (states[T.heute]?.attributes?.termine || []).filter(e => Date.parse(e.ende) > Date.now() && !(ber && e.titel === ber && e.rest === 0 && new Date().getHours() >= (T.bereitschaft_ende_stunde || 12)) && (e.rest === null || e.rest === undefined || !e.beginn || Date.parse(e.beginn) <= Date.now()));\nconst tl = !T.morgen ? [] : (states[T.morgen]?.attributes?.termine || []).filter(e => !String(e.titel).startsWith('📝'));\nconst box = 'background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:14px 22px;display:flex;align-items:center;gap:16px;min-width:0;';\nlet out = '';\nif (CFG.abfall) {\n  const s = states[CFG.abfall]?.state || '—';\n  const c = s.includes('Rest') ? '#bdbdbd' : s.includes('Bio') ? '#a1887f' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#42a5f5' : '#ffffff';\n  const m = s.match(/^(.*?) in (.*?) \\((.*)\\)$/);\n  const typ = m ? m[1] : s;\n  const wann = m ? m[3] + ' · in ' + m[2] : '';\n  out += '<div style=\"' + box + 'width:100%;box-sizing:border-box\"><ha-icon icon=\"mdi:trash-can\" style=\"--mdc-icon-size:46px;color:' + c + '\"><\/ha-icon>'\n    + '<div style=\"min-width:0\"><div style=\"font-size:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + typ + '<\/div>'\n    + '<div style=\"font-size:20px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + wann + '<\/div><\/div><\/div>';\n}\nif (bus) out += '<div style=\"' + box + 'width:100%;box-sizing:border-box;margin-top:12px\"><ha-icon icon=\"mdi:bus-school\" style=\"--mdc-icon-size:46px;color:' + busFarbe(bus) + '\"><\/ha-icon><div style=\"min-width:0;font-size:26px;font-weight:700\">' + busText(bus) + '<\/div><\/div>';\nif (th.length) {\n  out += '<div style=\"' + box + 'width:100%;box-sizing:border-box;margin-top:12px\"><ha-icon icon=\"mdi:calendar-today\" style=\"--mdc-icon-size:46px;color:#80deea;align-self:flex-start\"><\/ha-icon><div style=\"min-width:0\"><div style=\"font-size:30px;font-weight:700\">Heute<\/div>'\n    + th.slice(0, 4).map(e => '<div style=\"font-size:20px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + (mehrtag(e) || ((e.zeit === 'ganztägig' ? 'ganztägig' : e.zeit + ' Uhr') + ' · ' + esc(e.titel))) + '<\/div>').join('')\n    + (th.length > 4 ? '<div style=\"font-size:18px;opacity:.7\">+ ' + (th.length - 4) + ' weitere<\/div>' : '')\n    + '<\/div><\/div>';\n}\nif (new Date().getHours() >= ab && tl.length) {\n  out += '<div style=\"' + box + 'width:100%;box-sizing:border-box;margin-top:12px;border-left:3px solid rgba(255,204,128,.6)\"><ha-icon icon=\"mdi:calendar-star\" style=\"--mdc-icon-size:46px;color:#ffcc80;align-self:flex-start\"><\/ha-icon><div style=\"min-width:0\"><div style=\"display:flex;align-items:center;gap:12px;margin-bottom:6px\"><span style=\"font-size:16px;font-weight:600;letter-spacing:1.5px;color:#ffcc80;opacity:.8\">MORGEN<\/span><span style=\"font-size:20px;opacity:.7\">' + new Date(Date.now() + 864e5).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'}) + '<\/span><\/div>'\n    + tl.slice(0, 4).map(e => '<div style=\"font-size:20px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + (e.zeit === 'ganztägig' ? 'ganztägig' : e.zeit + ' Uhr') + ' · ' + esc(e.titel) + '<\/div>').join('')\n    + (tl.length > 4 ? '<div style=\"font-size:18px;opacity:.7\">+ ' + (tl.length - 4) + ' weitere<\/div>' : '')\n    + '<\/div><\/div>';\n}\nreturn out;\n]]]", "uhr": {"card": {"clock_size": "large", "clock_style": "digital", "no_background": true, "show_seconds": false, "time_format": "24", "type": "clock"}}}, "hold_action": {"action": "none"}, "show_icon": false, "show_name": false, "show_state": false, "styles": {"card": [{"height": "100vh"}, {"border-radius": "0"}, {"border": "none"}, {"box-shadow": "none"}, {"background": "[[[\nconst h = new Date().getHours();\nif (h >= 5 && h < 10) return 'linear-gradient(160deg, #2b1a4f 0%, #8c4a6e 55%, #e8915f 100%)';\nif (h >= 10 && h < 17) return 'linear-gradient(160deg, #0d2f57 0%, #1d5f99 55%, #4f9bd1 100%)';\nif (h >= 17 && h < 21) return 'linear-gradient(160deg, #141e30 0%, #4e2a5c 55%, #c8653f 100%)';\nreturn 'linear-gradient(160deg, #04060d 0%, #0d1830 60%, #1a2848 100%)';\n]]]"}, {"color": "#ffffff"}, {"overflow": "hidden"}, {"padding": "48px 64px"}, {"box-sizing": "border-box"}], "custom_fields": {"banner": [{"justify-self": "stretch"}], "einkauf": [{"justify-self": "stretch"}, {"align-self": "start"}, {"text-align": "left"}, {"max-height": "250px"}, {"overflow": "hidden"}, {"margin-top": "8px"}], "gruss": [{"justify-self": "start"}, {"align-self": "center"}, {"text-align": "left"}], "heizung": [{"justify-self": "stretch"}, {"align-self": "start"}, {"text-align": "left"}], "info": [{"justify-self": "stretch"}, {"align-self": "center"}, {"min-width": "0"}], "uhr": [{"justify-self": "start"}, {"align-self": "center"}, {"zoom": "1.3"}]}, "grid": [{"grid-template-areas": "\"banner banner\" \"gruss info\" \"uhr einkauf\" \"heizung heizung\""}, {"grid-template-columns": "1fr 1fr"}, {"grid-template-rows": "auto auto auto 1fr"}, {"column-gap": "48px"}, {"row-gap": "16px"}, {"height": "100%"}]}, "tap_action": {"action": "none"}, "triggers_update": "__INFO_UPDATE_INFO__", "type": "custom:button-card"}], "path": "info", "theme": "__INFO_THEME__", "title": "Info", "type": "panel"}], "wallpanel": {"cards": ["__INFO_KAMERA_KARTEN__", {"card": {"custom_fields": {"inhalt": "[[[\nconst ok = v => v && !['unknown','unavailable',''].includes(v);\nconst ic = states['input_text.__INFO_KUERZEL___meldung_icon']?.state;\nconst ti = states['input_text.__INFO_KUERZEL___meldung_titel']?.state;\nconst tx = states['input_text.__INFO_KUERZEL___meldung_text']?.state;\nreturn '<div style=\"display:flex;align-items:center;gap:18px;min-width:0\">'\n + (ok(ic) ? '<ha-icon icon=\"' + ic + '\" style=\"--mdc-icon-size:44px;color:#c62828;flex:none\"><\/ha-icon>' : '')\n + '<div style=\"min-width:0\"><div style=\"font-size:32px;font-weight:800;line-height:1.15\">' + (ok(ti) ? ti : '') + '<\/div>'\n + (ok(tx) ? '<div style=\"font-size:22px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">' + tx + '<\/div>' : '')\n + '<\/div><\/div>';\n]]]", "label": "[[[ return '<div style=\"display:flex;align-items:center;gap:12px\"><span style=\"width:14px;height:14px;border-radius:50%;background:#fff;animation:info_puls 1.2s infinite\"><\/span>EILMELDUNG<\/div>'; ]]]", "zeit": "[[[ const t = states['timer.__INFO_KUERZEL___meldung']; const d = t ? new Date(t.last_changed) : new Date(); return d.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr'; ]]]"}, "extra_styles": "@keyframes info_rein { from { transform: translateX(-110%); opacity:0 } to { transform: translateX(0); opacity:1 } } @keyframes info_puls { 0%,100% { opacity:1 } 50% { opacity:.25 } }", "hold_action": {"action": "none"}, "show_icon": false, "show_name": false, "show_state": false, "styles": {"card": [{"background": "#c62828"}, {"border": "none"}, {"box-shadow": "0 10px 30px rgba(0,0,0,.5)"}, {"border-radius": "0"}, {"padding": "0"}, {"margin": "0 56px 18px"}, {"overflow": "hidden"}, {"animation": "info_rein .7s cubic-bezier(.2,.9,.3,1)"}, {"width": "calc(100% - 112px)"}, {"backdrop-filter": "none"}, {"-webkit-backdrop-filter": "none"}, {"position": "relative"}, {"z-index": "2"}], "custom_fields": {"inhalt": [{"background": "rgba(255,255,255,.96)"}, {"color": "#111"}, {"padding": "14px 26px"}, {"min-width": "0"}, {"text-align": "left"}, {"justify-self": "stretch"}], "label": [{"background": "transparent"}, {"color": "#fff"}, {"font-size": "22px"}, {"font-weight": "900"}, {"letter-spacing": "2px"}, {"padding": "0 24px"}, {"display": "flex"}, {"align-items": "center"}], "zeit": [{"background": "#1c1c1c"}, {"color": "#fff"}, {"font-size": "22px"}, {"font-weight": "700"}, {"padding": "0 20px"}, {"display": "flex"}, {"align-items": "center"}]}, "grid": [{"grid-template-areas": "\"label inhalt zeit\""}, {"grid-template-columns": "max-content 1fr max-content"}, {"align-items": "stretch"}]}, "tap_action": {"action": "none"}, "triggers_update": ["input_text.__INFO_KUERZEL___meldung_titel", "input_text.__INFO_KUERZEL___meldung_text", "input_text.__INFO_KUERZEL___meldung_icon", "timer.__INFO_KUERZEL___meldung"], "type": "custom:button-card"}, "conditions": [{"condition": "state", "entity": "timer.__INFO_KUERZEL___meldung", "state": "active"}], "type": "conditional"}, {"custom_fields": {"datum": "[[[ return new Date().toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'}); ]]]", "rechts": "[[[\nconst CFG = __INFO_CONFIG__;\nconst esc = t => String(t).replace(/&/g, '&amp;').replace(/<\/g, '&lt;');\nconst hm = t => { const p = String(t || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };\nconst bus = (() => { if (!CFG.bus || !CFG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((CFG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(CFG.bus.von) || m > hm(CFG.bus.bis)) return null; const g = window.__infoBus || (window.__infoBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[CFG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!CFG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();\nconst busText = b => { const n = CFG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };\nconst busFarbe = b => !b.rt ? '#ffffff' : (b.delay >= 2 ? '#ef5350' : (b.delay <= -2 ? '#ffb74d' : '#81c784'));\nconst T = CFG.termine || {};\nconst ab = (T.morgen_ab_stunde === undefined || T.morgen_ab_stunde === null) ? 16 : T.morgen_ab_stunde;\nconst ber = T.bereitschaft || '';\nconst mehrtag = e => (e.rest === null || e.rest === undefined) ? '' : esc(e.titel) + ' · ' + (e.rest <= 0 ? 'letzter Tag' : 'noch ' + e.rest + (e.rest === 1 ? ' Tag' : ' Tage')) + (ber && e.titel === ber ? ' Bereitschaft' : '');\nconst th = !T.heute ? [] : (states[T.heute]?.attributes?.termine || []).filter(e => Date.parse(e.ende) > Date.now() && !(ber && e.titel === ber && e.rest === 0 && new Date().getHours() >= (T.bereitschaft_ende_stunde || 12)) && (e.rest === null || e.rest === undefined || !e.beginn || Date.parse(e.beginn) <= Date.now()));\nconst tl = !T.morgen ? [] : (states[T.morgen]?.attributes?.termine || []).filter(e => !String(e.titel).startsWith('📝'));\nconst w = states[CFG.wetter];\nconst t = Number(w?.attributes?.temperature);\nconst temp = Number.isFinite(t) ? t.toLocaleString('de-DE', {maximumFractionDigits: 1}) + '°' : '—';\nconst st = w?.state || '';\nconst names = {sunny:'Sonnig','clear-night':'Klar',partlycloudy:'Wolkig',cloudy:'Bewölkt',rainy:'Regen',pouring:'Starkregen',fog:'Nebel',snowy:'Schnee','snowy-rainy':'Schneeregen',windy:'Windig','windy-variant':'Windig',lightning:'Gewitter','lightning-rainy':'Gewitter',hail:'Hagel',exceptional:'Unwetter'};\nconst icons = {sunny:'mdi:weather-sunny','clear-night':'mdi:weather-night',partlycloudy:'mdi:weather-partly-cloudy',cloudy:'mdi:weather-cloudy',rainy:'mdi:weather-rainy',pouring:'mdi:weather-pouring',fog:'mdi:weather-fog',snowy:'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy',windy:'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant',lightning:'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy',hail:'mdi:weather-hail'};\nlet z = '<div style=\"text-align:right;white-space:nowrap;line-height:1\"><ha-icon icon=\"' + (icons[st] || 'mdi:weather-cloudy') + '\" style=\"--mdc-icon-size:32px;vertical-align:-4px;margin-right:10px\"><\/ha-icon><span style=\"font-size:36px;font-weight:300\">' + temp + '<\/span><span style=\"font-size:18px;opacity:.85;margin-left:8px\">' + (names[st] || '') + '<\/span><\/div>';\nconst items = [];\nconst zeile = (icon, farbe, text) => { items.push({ icon, farbe, text }); return ''; };\nconst m = CFG.abfall ? states[CFG.abfall] : null;\nconst tage = Number(m?.attributes?.daysTo);\nif (Number.isFinite(tage) && tage <= 1) {\n  const s = m.state || '';\n  const typ = s.split(' in ')[0].split(' heute')[0].split(' morgen')[0];\n  const c = s.includes('Rest') ? '#e0e0e0' : s.includes('Bio') ? '#bcaaa4' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#64b5f6' : '#ffffff';\n  z += zeile('mdi:trash-can', c, (tage === 0 ? 'Heute: ' : 'Morgen: ') + typ + (tage === 1 ? ' rausstellen' : ''));\n}\nconst n = CFG.einkauf ? Number(states[CFG.einkauf]?.state) : NaN;\nif (Number.isFinite(n) && n > 0) z += zeile('mdi:cart-outline', '#ffffff', n + (n === 1 ? ' Sache' : ' Sachen') + ' auf der Einkaufsliste');\nif (bus) z += zeile('mdi:bus-school', busFarbe(bus), busText(bus));\nconst morgenLabel = '<span style=\"font-size:16px;font-weight:600;letter-spacing:1.5px;opacity:.65;margin-right:8px\">MORGEN<\/span>';\nconst zuMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));\nconst ausfall = (kid, ent) => {\n  const ab16 = new Date().getHours() >= ab;\n  const l = (states[ent]?.attributes?.ausfaelle || []).filter(a => a.tag === 'heute' ? Date.parse(a.ende) > Date.now() : ab16).slice().sort((a, b) => (a.tag + a.von).localeCompare(b.tag + b.von));\n  const out = [];\n  l.forEach(a => { const p = out.find(o => o.tag === a.tag && o.fach === a.fach && zuMin(a.von) >= zuMin(o.von) && zuMin(a.von) - zuMin(o.bis) <= 10); if (p) { p.bis = a.bis; } else { out.push(Object.assign({}, a)); } });\n  ['heute', 'morgen'].forEach(tag => { const t = out.filter(o => o.tag === tag); if (t.length) zeile('mdi:school-outline', '#ef9a9a', (tag === 'morgen' ? morgenLabel : '') + esc(kid) + ': ' + t.map(o => o.von + '–' + o.bis + ' ' + esc(o.fach)).join(', ') + ' fällt aus'); });\n};\nconst S = CFG.schule || {};\n(S.kinder || []).forEach(k => ausfall(k.name, k.sensor));\nif (S.arbeiten && new Date().getHours() >= ab) (states[S.arbeiten]?.attributes?.arbeiten || []).forEach(a => zeile('mdi:file-document-edit-outline', '#ffcc80', morgenLabel + esc(a.kind) + ': Arbeit ' + esc(a.titel)));\nth.slice(0, 3).forEach(e => { z += zeile('mdi:calendar-today', '#80deea', (mehrtag(e) || ('Heute ' + (e.zeit === 'ganztägig' ? '' : e.zeit + ' · ') + esc(e.titel)))); });\nif (th.length > 3) z += zeile('mdi:calendar-plus', '#80deea', '+ ' + (th.length - 3) + ' weitere Termine heute');\nif (new Date().getHours() >= ab && tl.length) {\n  tl.slice(0, 3).forEach(e => { z += zeile('mdi:calendar-star', '#ffcc80', morgenLabel + (e.zeit === 'ganztägig' ? 'ganztägig · ' : e.zeit + ' · ') + esc(e.titel)); });\n  if (tl.length > 3) z += zeile('mdi:calendar-plus', '#ffcc80', '+ ' + (tl.length - 3) + ' weitere Termine morgen');\n}\nif (items.length) {\n  const sep = '<span style=\"opacity:.45;margin:0 34px\">•<\/span>';\n  const seg = items.map(i => '<span style=\"display:inline-flex;align-items:center;gap:12px\"><ha-icon icon=\"' + i.icon + '\" style=\"--mdc-icon-size:28px;color:' + i.farbe + '\"><\/ha-icon><span style=\"color:' + i.farbe + '\">' + i.text + '<\/span><\/span>').join(sep) + sep;\n  const zeichen = items.reduce((a, i) => a + String(i.text).replace(/<[^>]*>/g, '').length, 0);\n  const dauer = Math.max(14, Math.round((zeichen * 14 + items.length * 130) / 90));\n  const versatz = -((Date.now() / 1000) % dauer).toFixed(2);\n  const kopie = '<span style=\"display:inline-flex;align-items:center;min-width:100vw;flex:none\">' + seg + '<\/span>';\n  z += '<div style=\"position:fixed;left:0;bottom:0;width:100vw;height:50px;padding-bottom:8px;box-sizing:border-box;background:rgba(0,0,0,.4);border-top:1px solid rgba(255,255,255,.15);overflow:hidden;z-index:3;display:flex;align-items:center;text-align:left;text-shadow:none\">'\n    + '<div style=\"display:inline-flex;align-items:center;white-space:nowrap;font-size:27px;font-weight:400;opacity:.85;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:info_ticker ' + dauer + 's linear ' + versatz + 's infinite\">' + kopie + kopie + '<\/div><\/div>';\n}\nreturn z;\n]]]", "uhr": {"card": {"type": "custom:infodisplay-uhr-card", "size": "64px"}}, "lauf": "[[[\nconst CFG = __INFO_CONFIG__;\nconst TEST = false;\nconst S = id => (id && states[id]) ? states[id].state : undefined;\nconst N = id => { const v = Number(S(id)); return Number.isFinite(v) ? v : null; };\nconst jetzt = Date.now();\nconst faktor = { min: 1, h: 60, s: 1 / 60 };\nconst bisEnde = id => { const t = Date.parse(S(id)); return Number.isFinite(t) ? (t - jetzt) / 60000 : null; };\nconst geraete = [];\n(CFG.geraete || []).forEach(g => {\n  const s = S(g.status);\n  const an = (g.aktiv && g.aktiv.length) ? g.aktiv.includes(s) : (s !== undefined && !['off', 'idle', 'free', 'standby', 'unknown', 'unavailable'].concat(g.inaktiv || []).includes(s));\n  if (!TEST && !an) return;\n  const f = faktor[g.rest_einheit || 'min'] || 1;\n  let rest = g.rest && N(g.rest) !== null ? N(g.rest) * f : null;\n  if (rest === null && g.endzeit) rest = bisEnde(g.endzeit);\n  if (!TEST && g.nur_mit_restzeit && !(rest > 0)) return;\n  let pct = g.fortschritt ? N(g.fortschritt) : null;\n  if (pct === null && g.laufzeit && rest !== null && N(g.laufzeit) !== null) { const cur = N(g.laufzeit) * f; if (cur + rest > 0) pct = cur / (cur + rest) * 100; }\n  if (TEST) { pct = 60; rest = 42; }\n  if (pct === null && rest === null) return;\n  geraete.push({ name: g.name, icon: g.icon || 'mdi:progress-clock', farbe: g.farbe || '#64b5f6', pct: pct === null ? null : Math.max(0, Math.min(100, pct)), rest: rest === null ? null : Math.max(0, rest) });\n});\nif (!geraete.length) return '';\nconst dauer = m => m >= 60 ? Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0') + ' h' : Math.max(1, Math.round(m)) + ' min';\nconst uhr = m => new Date(jetzt + m * 60000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });\nreturn '<div style=\"display:flex;flex-direction:column;gap:9px;width:330px;text-align:left\">' + geraete.map(g =>\n  '<div><div style=\"display:flex;align-items:center;gap:7px;font-size:13px;line-height:1.2;justify-content:flex-start\">'\n  + '<span style=\"display:flex;align-items:center;gap:7px;flex:none;margin:0\"><ha-icon icon=\"' + g.icon + '\" style=\"--mdc-icon-size:16px;display:inline-flex;width:16px;height:16px;flex:0 0 16px;color:' + g.farbe + '\"><\/ha-icon>'\n  + '<span style=\"font-weight:500;white-space:nowrap\">' + g.name + '<\/span><\/span>'\n  + '<span style=\"flex:1;text-align:right;opacity:.85;white-space:nowrap\">' + (g.rest !== null ? 'noch ' + dauer(g.rest) + ' · ' + uhr(g.rest) : (g.pct !== null ? Math.round(g.pct) + ' %' : '')) + '<\/span><\/div>'\n  + '<div style=\"height:4px;margin-top:4px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.5)\">'\n  + '<div style=\"height:100%;width:' + (g.pct !== null ? g.pct : 0) + '%;background:' + g.farbe + ';border-radius:3px\"><\/div><\/div><\/div>'\n).join('') + '<\/div>';\n]]]"}, "hold_action": {"action": "none"}, "show_icon": false, "show_name": false, "show_state": false, "styles": {"card": [{"background": "transparent !important"}, {"color": "#ffffff"}, {"padding": "50px 48px 70px"}, {"text-shadow": "0 2px 6px rgba(0,0,0,.85), 0 0 18px rgba(0,0,0,.55)"}, {"--ha-card-background": "transparent"}, {"--ha-card-backdrop-filter": "none"}, {"--ha-card-box-shadow": "none"}, {"--ha-card-border-width": "0"}, {"border": "none !important"}, {"border-radius": "0 !important"}, {"box-shadow": "none !important"}, {"backdrop-filter": "none !important"}, {"-webkit-backdrop-filter": "none !important"}, {"outline": "none !important"}, {"filter": "none"}, {"isolation": "auto"}], "custom_fields": {"datum": [{"justify-self": "start"}, {"font-size": "18px"}, {"opacity": ".85"}, {"position": "relative"}, {"z-index": "1"}], "rechts": [{"justify-self": "end"}, {"align-self": "end"}, {"text-align": "right"}, {"position": "relative"}, {"z-index": "1"}], "uhr": [{"justify-self": "start"}, {"margin-bottom": "2px"}, {"position": "relative"}, {"z-index": "1"}], "lauf": [{"position": "fixed"}, {"top": "44px"}, {"left": "48px"}, {"text-align": "left"}, {"z-index": "2"}]}, "grid": [{"grid-template-areas": "\"lauf rechts\" \"uhr rechts\" \"datum rechts\""}, {"grid-template-columns": "1fr 1fr"}, {"grid-template-rows": "0 auto auto"}, {"align-items": "end"}]}, "tap_action": {"action": "none"}, "triggers_update": "__INFO_UPDATE_BILD__", "type": "custom:button-card", "update_timer": 60, "extra_styles": "@keyframes info_ticker { from { transform: translate3d(0,0,0) } to { transform: translate3d(-50%,0,0) } }"}], "crossfade_time": 3, "display_time": 30, "enabled": true, "fade_in_time": 2, "fullscreen": false, "hide_sidebar": true, "hide_toolbar": true, "idle_time": 5, "image_background": "image", "image_fit_landscape": "cover", "image_fit_portrait": "contain", "image_url": "media-source://media_source/local/bilderrahmen", "info_animation_duration_x": 0, "info_animation_duration_y": 0, "keep_screen_on_time": 0, "media_list_update_interval": 3600, "media_order": "random", "show_progress_bar": false, "style": {"wallpanel-screensaver-info-box": {"--wp-card-width": "100%", "bottom": "0", "left": "0", "position": "absolute", "width": "100%", "backdrop-filter": "none", "background": "transparent", "--ha-card-backdrop-filter": "none", "--wp-card-backdrop-filter": "none"}, "wallpanel-screensaver-info-box-content": {"height": "auto", "width": "100%", "--ha-card-box-shadow": "none", "--ha-card-border-width": "0px", "--ha-card-border-color": "transparent", "--ha-card-backdrop-filter": "none", "--ha-card-background": "transparent", "--wp-card-margin": "0", "--wp-card-backdrop-filter": "none", "backdrop-filter": "none", "background": "transparent"}, "wallpanel-screensaver-info-box-pos-x": {"position": "relative"}, "wallpanel-screensaver-info-container": {"padding": "0"}}}}, "dashboard/kamera-karte.yaml": {"type": "conditional", "conditions": [{"condition": "state", "entity": "input_text.__INFO_KUERZEL___live_kamera", "state": "__INFO_DRUCKER_KEY__"}], "card": {"type": "custom:button-card", "show_name": false, "show_icon": false, "show_state": false, "tap_action": {"action": "none"}, "hold_action": {"action": "none"}, "custom_fields": {"cam": "[[[ const e = states['__INFO_DRUCKER_KAMERA__']; const t = (e && e.attributes.access_token) || ''; if (!t) return '<div style=\"width:100vw;height:100vh;background:#000\"><\/div>'; return '<img src=\"/api/camera_proxy/__INFO_DRUCKER_KAMERA__?token=' + t + '&t=' + Date.now() + '\" style=\"width:100vw;height:100vh;object-fit:cover;display:block;background:#000\">'; ]]]"}, "styles": {"card": [{"position": "fixed"}, {"top": "0"}, {"left": "0"}, {"width": "100vw"}, {"height": "100vh"}, {"z-index": "0"}, {"background": "#000 !important"}, {"border": "none !important"}, {"border-radius": "0 !important"}, {"padding": "0"}, {"margin": "0"}, {"box-shadow": "none !important"}, {"backdrop-filter": "none !important"}, {"-webkit-backdrop-filter": "none !important"}, {"--ha-card-border-width": "0"}, {"--ha-card-box-shadow": "none"}, {"--ha-card-backdrop-filter": "none"}, {"overflow": "hidden"}], "grid": [{"grid-template-areas": "\"cam\""}, {"grid-template-columns": "100%"}, {"grid-template-rows": "100%"}, {"height": "100%"}], "custom_fields": {"cam": [{"width": "100vw"}, {"height": "100vh"}, {"overflow": "hidden"}]}}, "triggers_update": ["__INFO_DRUCKER_KAMERA__"], "update_timer": 1}}, "skripte/infodisplay_batterie_push_senden.yaml": {"alias": "Batterie: Push senden", "description": "Schickt die aktuelle Liste aus sensor.batterie_probleme an dein Handy, mit Knopf zum Bestätigen.", "icon": "mdi:battery-alert", "mode": "single", "sequence": [{"variables": {"liste": "{{ states('sensor.batterie_probleme') }}"}}, {"action": "notify.__INFO_HANDY__", "continue_on_error": true, "data": {"data": {"actions": [{"action": "BATTERIE_OK", "title": "Gesehen, kümmere mich"}], "notification_icon": "mdi:battery-alert", "tag": "batterie_warnung", "priority": "high", "ttl": 0, "importance": "high"}, "message": "{{ liste }}", "title": "🪫 Batterie prüfen"}}]}, "skripte/infodisplay_meldung_anzeigen.yaml": {"alias": "__INFO_NAME__: Meldung anzeigen", "description": "Zeigt eine Meldung als Banner oben im Infodisplay „__INFO_NAME__“. Eine neue Meldung ersetzt die alte.", "fields": {"dauer": {"default": {"seconds": 8}, "name": "Anzeigedauer", "required": false, "selector": {"duration": {}}}, "icon": {"default": "mdi:bell", "name": "Icon", "required": false, "selector": {"icon": {}}}, "text": {"example": "Waschmaschine · bitte ausräumen", "name": "Text", "required": false, "selector": {"text": {}}}, "titel": {"example": "Wäsche ist fertig", "name": "Titel", "required": true, "selector": {"text": {}}}}, "icon": "mdi:message-alert", "max": 10, "mode": "queued", "sequence": [{"action": "input_text.set_value", "data": {"value": "{{ titel }}"}, "target": {"entity_id": "input_text.__INFO_KUERZEL___meldung_titel"}}, {"action": "input_text.set_value", "data": {"value": "{{ text | default('') }}"}, "target": {"entity_id": "input_text.__INFO_KUERZEL___meldung_text"}}, {"action": "input_text.set_value", "data": {"value": "{{ icon | default('mdi:bell', true) }}"}, "target": {"entity_id": "input_text.__INFO_KUERZEL___meldung_icon"}}, {"action": "timer.cancel", "target": {"entity_id": "timer.__INFO_KUERZEL___meldung"}}, {"action": "timer.start", "data": {"duration": "{% set d = dauer | default({'seconds': 8}, true) %}{{ '%02d:%02d:%02d' | format(d.get('hours', 0) | int, d.get('minutes', 0) | int, d.get('seconds', 0) | int) }}"}, "target": {"entity_id": "timer.__INFO_KUERZEL___meldung"}}]}}, "texte": {"karten/bilderrahmen-card.js": "// Bilderrahmen-Karte fürs Infodisplay – Galerie, Upload, Pausieren, Löschen – v4 (Einzelauswahl, Android-fest, Cartoon-Schalter)\n(() => {\n  const WEBHOOK = '/api/webhook/__INFO_WEBHOOK_ID__';\n  const ORDNER = {\n    aktiv: 'media-source://media_source/local/bilderrahmen',\n    pausiert: 'media-source://media_source/local/bilderrahmen_pause',\n  };\n  const MAX_KANTE = 2560;\n\n  const CSS = `\n    :host { display:block; }\n    .wrap { padding: 16px 14px 28px; color: var(--primary-text-color); }\n    h1 { font-size: 1.35rem; margin: 2px 0 2px; }\n    .sub { opacity:.8; margin: 0 0 14px; font-size: .95rem; }\n    .box { background: var(--ha-card-background, rgba(255,255,255,.08)); border:1px solid rgba(127,127,127,.25); border-radius: 18px; padding: 14px; margin-bottom: 16px; }\n    .btn { display:block; width:100%; text-align:center; background:#ffb74d; color:#222; font-weight:700; font-size:1.1rem; padding:15px; border-radius:14px; border:none; cursor:pointer; box-sizing:border-box; }\n    .btn[disabled] { opacity:.5; }\n    .upwrap { position:relative; display:block; }\n    .upwrap input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:0; }\n    .upwrap.aus input[type=file] { pointer-events:none; }\n    .status.fehler { color:#ff8a80; }\n    .detail { font-size:.8rem; opacity:.7; margin-top:4px; white-space:pre-wrap; }\n    .bar { height: 10px; background: rgba(127,127,127,.25); border-radius: 5px; overflow:hidden; margin-top: 12px; display:none; }\n    .bar > div { height:100%; width:0; background:#81c784; transition: width .2s; }\n    .status { margin-top: 8px; min-height: 1.2em; font-size: .95rem; }\n    .von { font-size:.85rem; opacity:.75; margin-top: 8px; text-align:center; }\n    .tabs { display:flex; gap:8px; margin-bottom: 12px; }\n    .tabs button { flex:1; padding:10px; border-radius: 12px; border:none; background: rgba(127,127,127,.18); color: var(--primary-text-color); font-weight:600; font-size:.95rem; cursor:pointer; }\n    .tabs button.on { background: rgba(255,183,77,.35); }\n    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }\n    .foto { position:relative; background:#fff; padding: 8px 8px 32px; border-radius: 3px; box-shadow: 0 6px 16px rgba(0,0,0,.4); transform: rotate(var(--rot)); }\n    .foto.pausiert img { filter: grayscale(1) brightness(.75); }\n    .foto img { display:block; width:100%; aspect-ratio: 1; object-fit: cover; background:#ddd; cursor:pointer; }\n    .tesa { position:absolute; left:50%; bottom:6px; transform: translateX(-50%) rotate(-2deg); background: rgba(255,244,200,.9); color:#333; font-size:.76rem; font-family: \"Comic Sans MS\",\"Segoe Print\",cursive; padding: 3px 10px; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.25); }\n    .akt { position:absolute; top:12px; right:12px; display:flex; flex-direction:column; gap:6px; }\n    .akt button { width:38px; height:38px; border-radius:50%; border:none; background: rgba(0,0,0,.6); color:#fff; font-size:1.05rem; cursor:pointer; }\n    .akt button.sicher { background:#e53935; width:auto; border-radius:19px; padding:0 10px; font-size:.8rem; font-weight:700; }\n    .leer { opacity:.7; text-align:center; padding: 20px; grid-column: 1 / -1; }\n    .gross { position:fixed; inset:0; background: rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index: 10; padding: 10px; }\n    .gross img { max-width:100%; max-height:100%; object-fit: contain; }\n    .schalter { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; font-size:1rem; }\n    .schalter small { display:block; opacity:.7; font-size:.8rem; margin-top:2px; }\n    .schalter input { width:22px; height:22px; flex:none; accent-color:#ffb74d; }\n  `;\n\n  class BilderrahmenCard extends HTMLElement {\n    setConfig(config) { this.config = config || {}; }\n    getCardSize() { return 12; }\n\n    set hass(hass) {\n      this._hass = hass;\n      if (!this._init) { this._init = true; this._aufbauen(); this._laden(); }\n      this._cartoonsZeigen();\n    }\n\n    _cartoonsZeigen() {\n      const cb = this.$ && this.$('cartoons');\n      const st = this._hass && this._hass.states['input_boolean.infodisplay_cartoons'];\n      if (!cb) return;\n      cb.parentElement.style.display = st ? '' : 'none';\n      if (st) cb.checked = st.state === 'on';\n    }\n\n    _wer() {\n      const n = (this._hass && this._hass.user && this._hass.user.name) || '';\n      const vorname = n.trim().split(/\\s+/)[0] || '';\n      const ascii = vorname.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss').replace(/[^A-Za-z]/g, '');\n      return ascii.slice(0, 20);\n    }\n\n    _aufbauen() {\n      this.attachShadow({ mode: 'open' });\n      this.shadowRoot.innerHTML = `\n        <style>${CSS}<\/style>\n        <div class=\"wrap\">\n          <h1>🖼️ Bilderrahmen<\/h1>\n          <p class=\"sub\" id=\"zaehler\">Lade …<\/p>\n          <div class=\"box\">\n            <label class=\"upwrap\" id=\"upwrap\"><div class=\"btn\" id=\"up\">📷 Foto hochladen<\/div><\/label>\n            <div class=\"bar\" id=\"bar\"><div id=\"fill\"><\/div><\/div>\n            <div class=\"status\" id=\"status\"><\/div>\n            <div class=\"detail\" id=\"detail\"><\/div>\n            <div class=\"von\" id=\"von\"><\/div>\n          <\/div>\n          <label class=\"box schalter\"><span>🃏 NICHTLUSTIG-Cartoons im Rahmen<small>12 neue jeden Morgen, von joscha.com<\/small><\/span><input type=\"checkbox\" id=\"cartoons\"><\/label>\n          <div class=\"tabs\">\n            <button id=\"t_aktiv\" class=\"on\">Im Rahmen<\/button>\n            <button id=\"t_pausiert\">Pausiert<\/button>\n          <\/div>\n          <div class=\"grid\" id=\"grid\"><\/div>\n        <\/div>\n        <div class=\"gross\" id=\"gross\"><img id=\"grossimg\" alt=\"\"><\/div>`;\n      const $ = id => this.shadowRoot.getElementById(id);\n      this.$ = $;\n      this._ansicht = 'aktiv';\n      this._liste = [];\n      $('von').textContent = this._wer() ? 'Wird gespeichert als „hochgeladen von ' + this._wer() + '“' : '';\n      this._neuesInput();\n      $('t_aktiv').onclick = () => this._zeige('aktiv');\n      $('t_pausiert').onclick = () => this._zeige('pausiert');\n      $('gross').onclick = () => { $('gross').style.display = 'none'; };\n      $('cartoons').onchange = (e) => {\n        this._hass.callService('input_boolean', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.infodisplay_cartoons' });\n      };\n      this._cartoonsZeigen();\n    }\n\n    // Android-WebViews (Companion-App) liefern bei \"multiple\" oft gar nichts zurück\n    // und feuern nach dem ersten Upload kein change mehr -> Einzelauswahl, Feld jedes Mal neu anlegen.\n    _neuesInput() {\n      const alt = this.$('files');\n      if (alt) alt.remove();\n      const inp = document.createElement('input');\n      inp.type = 'file';\n      inp.id = 'files';\n      inp.accept = 'image/*';\n      const gewaehlt = (e) => {\n        const fl = Array.from((e.target && e.target.files) || []);\n        if (!fl.length || this._laeuft) return;\n        this._hochladen(fl).catch(err => this._fehler('Unerwarteter Fehler', err));\n      };\n      inp.addEventListener('change', gewaehlt);\n      inp.addEventListener('input', gewaehlt);\n      this.$('upwrap').appendChild(inp);\n    }\n\n    async _ordner(status) {\n      try {\n        const r = await this._hass.callWS({ type: 'media_source/browse_media', media_content_id: ORDNER[status] });\n        return (r.children || []).filter(c => c.media_class === 'image' && !/^cartoon_/.test(c.title)).map(c => ({ datei: c.title, id: c.media_content_id, status }));\n      } catch (e) { return []; }\n    }\n\n    _meta(datei) {\n      const m = datei.match(/^(\\d{4})(\\d{2})(\\d{2})\\d{6}_[a-z0-9]{4}_(?:von-([A-Za-z]+)__)?/);\n      return m ? { datum: m[3] + '.' + m[2] + '.' + m[1], von: m[4] || '' } : { datum: '', von: '' };\n    }\n\n    async _laden() {\n      const [a, p] = await Promise.all([this._ordner('aktiv'), this._ordner('pausiert')]);\n      this._liste = a.concat(p).sort((x, y) => y.datei.localeCompare(x.datei));\n      const na = a.length, np = p.length;\n      this.$('zaehler').textContent = na + (na === 1 ? ' Foto' : ' Fotos') + ' im Rahmen' + (np ? ' · ' + np + ' pausiert' : '');\n      this._rendern();\n    }\n\n    _zeige(v) {\n      this._ansicht = v;\n      this.$('t_aktiv').className = v === 'aktiv' ? 'on' : '';\n      this.$('t_pausiert').className = v === 'pausiert' ? 'on' : '';\n      this._rendern();\n    }\n\n    async _url(f) {\n      try {\n        const r = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: f.id, expires: 3600 });\n        return this._hass.hassUrl ? this._hass.hassUrl(r.url) : r.url;\n      } catch (e) { return ''; }\n    }\n\n    _rendern() {\n      const grid = this.$('grid');\n      grid.innerHTML = '';\n      const fotos = this._liste.filter(f => f.status === this._ansicht);\n      if (!fotos.length) {\n        grid.innerHTML = '<div class=\"leer\">' + (this._ansicht === 'aktiv' ? 'Noch keine Fotos im Rahmen.' : 'Keine pausierten Fotos.') + '<\/div>';\n        return;\n      }\n      fotos.forEach((f, i) => {\n        const meta = this._meta(f.datei);\n        const d = document.createElement('div');\n        d.className = 'foto' + (f.status === 'pausiert' ? ' pausiert' : '');\n        d.style.setProperty('--rot', ((i % 5) - 2) * 0.8 + 'deg');\n        const img = document.createElement('img');\n        img.loading = 'lazy';\n        this._url(f).then(u => { img.src = u; });\n        img.onclick = () => { this.$('grossimg').src = img.src; this.$('gross').style.display = 'flex'; };\n        d.appendChild(img);\n        const t = document.createElement('div');\n        t.className = 'tesa';\n        t.textContent = (meta.von ? 'hochgeladen von ' + meta.von : 'hochgeladen') + (meta.datum ? ' · ' + meta.datum : '');\n        d.appendChild(t);\n        const ak = document.createElement('div');\n        ak.className = 'akt';\n        const p = document.createElement('button');\n        p.textContent = f.status === 'aktiv' ? '⏸' : '▶';\n        p.title = f.status === 'aktiv' ? 'Pausieren' : 'Wieder zeigen';\n        p.onclick = (e) => { e.stopPropagation(); this._aktion(f.status === 'aktiv' ? 'pausieren' : 'aktivieren', f); };\n        const l = document.createElement('button');\n        l.textContent = '🗑';\n        l.title = 'Löschen';\n        l.onclick = (e) => {\n          e.stopPropagation();\n          if (l.classList.contains('sicher')) { this._aktion('loeschen', f); return; }\n          l.classList.add('sicher'); l.textContent = 'Löschen?';\n          setTimeout(() => { l.classList.remove('sicher'); l.textContent = '🗑'; }, 4000);\n        };\n        ak.appendChild(p); ak.appendChild(l);\n        d.appendChild(ak);\n        grid.appendChild(d);\n      });\n    }\n\n    _senden(daten, fortschritt) {\n      return new Promise((ok, fehler) => {\n        const x = new XMLHttpRequest();\n        x.open('POST', WEBHOOK);\n        x.setRequestHeader('Content-Type', 'application/json');\n        x.timeout = 120000;\n        if (fortschritt && x.upload) x.upload.onprogress = (e) => { if (e.lengthComputable) fortschritt(e.loaded / e.total); };\n        x.onload = () => (x.status >= 200 && x.status < 300) ? ok(x.status) : fehler(new Error('Server antwortet mit Status ' + x.status));\n        x.onerror = () => fehler(new Error('Keine Verbindung zu Home Assistant'));\n        x.ontimeout = () => fehler(new Error('Zeitüberschreitung beim Senden (über 2 Minuten)'));\n        x.send(JSON.stringify(daten));\n      });\n    }\n\n    _fehler(was, err) {\n      const st = this.$('status');\n      st.className = 'status fehler';\n      st.textContent = '⚠️ ' + was;\n      this.$('detail').textContent = (err && (err.message || String(err))) || '';\n      this._ende();\n    }\n\n    _ende() {\n      this._laeuft = false;\n      this._neuesInput();\n      this.$('upwrap').classList.remove('aus');\n      this.$('up').removeAttribute('disabled');\n    }\n\n    async _aktion(was, f) {\n      try { await this._senden({ aktion: was, datei: f.datei, status: f.status }); }\n      catch (e) { this._fehler('Aktion „' + was + '“ fehlgeschlagen', e); }\n      setTimeout(() => this._laden(), 1500);\n    }\n\n    async _verkleinern(file) {\n      let bild;\n      try { bild = await createImageBitmap(file, { imageOrientation: 'from-image' }); }\n      catch (e) {\n        bild = await new Promise((ok, fehler) => {\n          const i = new Image();\n          i.onload = () => ok(i);\n          i.onerror = () => fehler(new Error('Bildformat kann auf diesem Gerät nicht gelesen werden (' + (file.type || 'unbekannt') + ')'));\n          i.src = URL.createObjectURL(file);\n        });\n      }\n      const w = bild.width, h = bild.height;\n      const f = Math.min(1, MAX_KANTE / Math.max(w, h));\n      const c = document.createElement('canvas');\n      c.width = Math.round(w * f); c.height = Math.round(h * f);\n      c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height);\n      const daten = c.toDataURL('image/jpeg', 0.85);\n      if (!daten || daten.length < 100) throw new Error('Verkleinern fehlgeschlagen (zu wenig Speicher?)');\n      return daten.split(',')[1];\n    }\n\n    async _hochladen(files) {\n      if (!files.length) return;\n      this._laeuft = true;\n      const bar = this.$('bar'), fill = this.$('fill'), st = this.$('status'), det = this.$('detail');\n      this.$('upwrap').classList.add('aus'); this.$('up').setAttribute('disabled', '');\n      st.className = 'status'; det.textContent = '';\n      bar.style.display = 'block'; fill.style.width = '0';\n      const n = files.length;\n      st.textContent = '📥 ' + n + (n === 1 ? ' Foto' : ' Fotos') + ' ausgewählt …';\n      let ok = 0; const fehler = [];\n      const setze = (i, anteil) => { fill.style.width = Math.round(((i + anteil) / n) * 100) + '%'; };\n      for (let i = 0; i < n; i++) {\n        const f = files[i];\n        const nr = 'Foto ' + (i + 1) + '/' + n;\n        try {\n          st.textContent = '🪄 ' + nr + ' wird verkleinert …';\n          setze(i, 0.05);\n          const b64 = await this._verkleinern(f);\n          const mb = (b64.length * 0.75 / 1048576).toFixed(1);\n          st.textContent = '📤 ' + nr + ' wird gesendet (' + mb + ' MB) … 0 %';\n          await this._senden({ aktion: 'upload', von: this._wer(), name: f.name, daten: b64 }, (a) => {\n            st.textContent = '📤 ' + nr + ' wird gesendet (' + mb + ' MB) … ' + Math.round(a * 100) + ' %';\n            setze(i, 0.1 + a * 0.9);\n          });\n          ok++;\n        } catch (e) {\n          fehler.push(f.name + ': ' + ((e && e.message) || e));\n        }\n        setze(i, 1);\n      }\n      st.className = 'status' + (fehler.length ? ' fehler' : '');\n      st.textContent = (ok ? '✅ ' + ok + (ok === 1 ? ' Foto' : ' Fotos') + ' hochgeladen' : '') + (fehler.length ? (ok ? ' · ' : '') + '⚠️ ' + fehler.length + ' fehlgeschlagen' : '');\n      det.textContent = fehler.join('\\n');\n      this._ende();\n      this._zeige('aktiv');\n      setTimeout(() => this._laden(), 2000);\n    }\n  }\n\n  if (!customElements.get('bilderrahmen-card')) customElements.define('bilderrahmen-card', BilderrahmenCard);\n  window.customCards = window.customCards || [];\n  window.customCards.push({ type: 'bilderrahmen-card', name: 'Bilderrahmen', description: 'Fotos für den Bilderrahmen verwalten' });\n})();\n", "karten/infodisplay-uhr-card.js": "// infodisplay-uhr-card – schlichte Uhr ohne Kartenrahmen fürs Infodisplay\n(() => {\n  class InfodisplayUhrCard extends HTMLElement {\n    setConfig(c) { this.c = c || {}; }\n    set hass(h) { this._start(); }\n    connectedCallback() { this._start(); }\n    disconnectedCallback() { clearInterval(this._t); this._t = null; }\n    _start() {\n      if (!this.shadowRoot) {\n        this.attachShadow({ mode: 'open' });\n        const g = (this.c && this.c.size) || '150px';\n        this.shadowRoot.innerHTML = '<style>:host{display:block}div{font-size:' + g + ';font-weight:300;line-height:1;color:#fff;letter-spacing:2px;font-variant-numeric:tabular-nums;text-shadow:0 3px 8px rgba(0,0,0,.85),0 0 24px rgba(0,0,0,.5)}<\/style><div id=\"u\"><\/div>';\n      }\n      if (this._t) return;\n      const u = this.shadowRoot.getElementById('u');\n      const tick = () => { u.textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };\n      tick();\n      this._t = setInterval(tick, 5000);\n    }\n    getCardSize() { return 2; }\n  }\n  if (!customElements.get('infodisplay-uhr-card')) customElements.define('infodisplay-uhr-card', InfodisplayUhrCard);\n})();\n", "node-red/bilderrahmen-flow.json": "[\n {\n  \"id\": \"infodisplay_tab_bilderrahmen\",\n  \"type\": \"tab\",\n  \"label\": \"Bilderrahmen\",\n  \"disabled\": false,\n  \"info\": \"Foto-Verwaltung für den Bilderrahmen des Infodisplays.\\n\\nBedienung: Karte custom:bilderrahmen-card in HA.\\nWebhook: /api/webhook/__INFO_WEBHOOK_ID__\\nAktiv: /media/bilderrahmen\\nPausiert: /media/bilderrahmen_pause\\nKeine Cloud – Dateien liegen nur auf dem HA-Rechner.\"\n },\n {\n  \"id\": \"infodisplay_webhook\",\n  \"type\": \"ha-webhook\",\n  \"z\": \"infodisplay_tab_bilderrahmen\",\n  \"name\": \"Bilderrahmen Webhook\",\n  \"server\": \"\",\n  \"version\": 3,\n  \"exposeAsEntityConfig\": \"\",\n  \"outputs\": 1,\n  \"webhookId\": \"__INFO_WEBHOOK_ID__\",\n  \"method_get\": false,\n  \"method_head\": false,\n  \"method_post\": true,\n  \"method_put\": false,\n  \"outputProperties\": [\n   {\n    \"property\": \"payload\",\n    \"propertyType\": \"msg\",\n    \"value\": \"\",\n    \"valueType\": \"data\"\n   }\n  ],\n  \"x\": 150,\n  \"y\": 100,\n  \"wires\": [\n   [\n    \"infodisplay_verteilen\"\n   ]\n  ]\n },\n {\n  \"id\": \"infodisplay_verteilen\",\n  \"type\": \"function\",\n  \"z\": \"infodisplay_tab_bilderrahmen\",\n  \"name\": \"Aktion prüfen\",\n  \"func\": \"const d = msg.payload || {};\\nconst namen = /^[A-Za-z]{1,20}$/;\\nconst sicher = s => typeof s === 'string' && /^[A-Za-z0-9_.-]+\\\\.(jpe?g|png|webp)$/i.test(s) && !s.startsWith('.');\\n\\nif (d.aktion === 'upload') {\\n    if (typeof d.daten !== 'string' || d.daten.length < 100) { node.warn('Upload ohne Bilddaten'); return null; }\\n    const buf = Buffer.from(d.daten, 'base64');\\n    if (!(buf[0] === 0xFF && buf[1] === 0xD8)) { node.warn('Upload ist kein JPEG'); return null; }\\n    if (buf.length > 15 * 1024 * 1024) { node.warn('Upload zu groß'); return null; }\\n    const von = namen.test(d.von || '') ? d.von : '';\\n    const basis = String(d.name || 'foto').replace(/\\\\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40) || 'foto';\\n    const j = new Date(); const p = n => String(n).padStart(2, '0');\\n    const zeit = '' + j.getFullYear() + p(j.getMonth() + 1) + p(j.getDate()) + p(j.getHours()) + p(j.getMinutes()) + p(j.getSeconds());\\n    const zufall = Math.random().toString(36).slice(2, 6).padEnd(4, '0');\\n    const datei = zeit + '_' + zufall + '_' + (von ? 'von-' + von + '__' : '') + basis + '.jpg';\\n    node.status({ fill: 'green', shape: 'dot', text: 'Upload: ' + datei });\\n    return [{ filename: '/media/bilderrahmen/' + datei, payload: buf }, null, null];\\n}\\n\\nif (!sicher(d.datei)) { node.warn('Ungültiger Dateiname'); return null; }\\nconst quelle = (d.status === 'pausiert' ? '/media/bilderrahmen_pause' : '/media/bilderrahmen') + '/' + d.datei;\\n\\nif (d.aktion === 'pausieren' || d.aktion === 'aktivieren') {\\n    const ziel = d.aktion === 'pausieren' ? '/media/bilderrahmen_pause/' : '/media/bilderrahmen/';\\n    node.status({ fill: 'blue', shape: 'dot', text: d.aktion + ': ' + d.datei });\\n    return [null, { payload: quelle + ' ' + ziel }, null];\\n}\\nif (d.aktion === 'loeschen') {\\n    node.status({ fill: 'red', shape: 'dot', text: 'gelöscht: ' + d.datei });\\n    return [null, null, { payload: quelle }];\\n}\\nnode.warn('Unbekannte Aktion');\\nreturn null;\",\n  \"outputs\": 3,\n  \"timeout\": 0,\n  \"noerr\": 0,\n  \"initialize\": \"\",\n  \"finalize\": \"\",\n  \"libs\": [],\n  \"x\": 380,\n  \"y\": 100,\n  \"wires\": [\n   [\n    \"infodisplay_write\"\n   ],\n   [\n    \"infodisplay_mv\"\n   ],\n   [\n    \"infodisplay_rm\"\n   ]\n  ]\n },\n {\n  \"id\": \"infodisplay_write\",\n  \"type\": \"file\",\n  \"z\": \"infodisplay_tab_bilderrahmen\",\n  \"name\": \"Foto speichern\",\n  \"filename\": \"filename\",\n  \"filenameType\": \"msg\",\n  \"appendNewline\": false,\n  \"createDir\": true,\n  \"overwriteFile\": \"true\",\n  \"encoding\": \"none\",\n  \"x\": 610,\n  \"y\": 60,\n  \"wires\": [\n   []\n  ]\n },\n {\n  \"id\": \"infodisplay_mv\",\n  \"type\": \"exec\",\n  \"z\": \"infodisplay_tab_bilderrahmen\",\n  \"command\": \"mkdir -p /media/bilderrahmen /media/bilderrahmen_pause && mv\",\n  \"addpay\": \"payload\",\n  \"append\": \"\",\n  \"useSpawn\": \"false\",\n  \"timer\": \"15\",\n  \"winHide\": false,\n  \"oldrc\": false,\n  \"name\": \"verschieben\",\n  \"x\": 600,\n  \"y\": 100,\n  \"wires\": [\n   [],\n   [],\n   []\n  ]\n },\n {\n  \"id\": \"infodisplay_rm\",\n  \"type\": \"exec\",\n  \"z\": \"infodisplay_tab_bilderrahmen\",\n  \"command\": \"rm -f\",\n  \"addpay\": \"payload\",\n  \"append\": \"\",\n  \"useSpawn\": \"false\",\n  \"timer\": \"15\",\n  \"winHide\": false,\n  \"oldrc\": false,\n  \"name\": \"löschen\",\n  \"x\": 590,\n  \"y\": 140,\n  \"wires\": [\n   [],\n   [],\n   []\n  ]\n }\n]", "helfer/batterie-probleme.jinja": "{% set low = states.binary_sensor | map(attribute='entity_id') | select('match', '__INFO_BATTERIE_MUSTER__') | list %}{% set ns = namespace(l=[]) %}{% for e in low %}{% set d = device_id(e) %}{% set n = (device_attr(d,'name_by_user') or device_attr(d,'name')) if d else e %}{% set s = states(e) %}{% if s == 'unavailable' and states[e] is not none and (now() - states[e].last_changed).total_seconds() > 7200 %}{% set ns.l = ns.l + [n ~ ' (keine Verbindung)'] %}{% elif s == 'on' %}{% set ns.l = ns.l + [n ~ ' (Batterie schwach)'] %}{% endif %}{% endfor %}{{ (ns.l | join(', ') if ns.l else 'ok')[:250] }}\n", "pakete/infodisplay_termine.yaml": "# Infodisplay – Termine heute und morgen aus einem Kalender\n# Ablage: /config/packages/infodisplay_termine.yaml (configuration.yaml braucht\n#   homeassistant:\n#     packages: !include_dir_named packages\n# ), danach Entwicklerwerkzeuge → YAML → „Template-Entitäten“ neu laden.\n# Platzhalter: __INFO_KALENDER__ = Kalender-Entität, z. B. calendar.familie\ntemplate:\n- triggers:\n  - trigger: time_pattern\n    minutes: 0\n  - trigger: homeassistant\n    event: start\n  - trigger: event\n    event_type: event_template_reloaded\n  actions:\n  - action: calendar.get_events\n    target:\n      entity_id: __INFO_KALENDER__\n    data:\n      start_date_time: \"{{ (today_at() + timedelta(days=1)).isoformat() }}\"\n      end_date_time: \"{{ (today_at() + timedelta(days=2)).isoformat() }}\"\n    response_variable: kal\n  - action: calendar.get_events\n    target:\n      entity_id: __INFO_KALENDER__\n    data:\n      start_date_time: \"{{ today_at().isoformat() }}\"\n      end_date_time: \"{{ (today_at() + timedelta(days=1)).isoformat() }}\"\n    response_variable: heute\n  sensor:\n  - name: Termine morgen\n    unique_id: infodisplay_termine_morgen\n    default_entity_id: sensor.termine_morgen\n    icon: mdi:calendar-clock\n    state: \"{{ kal['__INFO_KALENDER__'].events | selectattr('start', 'search', '^' ~ (today_at() + timedelta(days=1)).date().isoformat()) | list | count }}\"\n    attributes:\n      termine: >\n        {% set morgen = (today_at() + timedelta(days=1)).date() %}\n        {% set ns = namespace(l=[]) %}\n        {% for e in kal['__INFO_KALENDER__'].events | sort(attribute='start') %}\n          {% if 'T' in e.start %}\n            {% set s = as_local(as_datetime(e.start)) %}\n            {% if s.date() == morgen %}\n              {% set ns.l = ns.l + [{'zeit': s.strftime('%H:%M'), 'titel': e.summary}] %}\n            {% endif %}\n          {% elif e.start == morgen.isoformat() %}\n            {% set ns.l = ns.l + [{'zeit': 'ganztägig', 'titel': e.summary}] %}\n          {% endif %}\n        {% endfor %}\n        {{ ns.l }}\n  - name: Termine heute\n    unique_id: infodisplay_termine_heute\n    default_entity_id: sensor.termine_heute\n    icon: mdi:calendar-today\n    state: \"{{ heute['__INFO_KALENDER__'].events | count }}\"\n    attributes:\n      termine: >-\n        {% set tag = now().date() %}\n        {% set tagende = (today_at() + timedelta(days=1)).isoformat() %}\n        {% set ns = namespace(l=[]) %}\n        {% for e in heute['__INFO_KALENDER__'].events | sort(attribute='start') %}\n          {% if 'T' in e.start %}\n            {% set s = as_local(as_datetime(e.start)) %}\n            {% set en = as_local(as_datetime(e.end)) %}\n            {% set letzter = (en - timedelta(seconds=1)).date() %}\n            {% set mehr = s.date() != letzter %}\n            {% set beginn = s.isoformat() %}\n            {% set ende = en.isoformat() %}\n            {% set rest = (letzter - tag).days %}\n            {% set zeit = '' if mehr else s.strftime('%H:%M') %}\n          {% else %}\n            {% set sd = strptime(e.start, '%Y-%m-%d').date() %}\n            {% set ed = strptime(e.end, '%Y-%m-%d').date() %}\n            {% set mehr = (ed - sd).days > 1 %}\n            {% set beginn = today_at().isoformat() %}\n            {% set ende = tagende %}\n            {% set rest = (ed - tag).days - 1 %}\n            {% set zeit = '' if mehr else 'ganztägig' %}\n          {% endif %}\n          {% set ns.l = ns.l + [{'zeit': zeit, 'titel': e.summary, 'beginn': beginn, 'ende': ende, 'rest': rest if mehr else none}] %}\n        {% endfor %}\n        {{ ns.l }}\n", "pakete/infodisplay_schule.yaml": "# Infodisplay – Unterrichtsausfälle (WebUntis) und Arbeiten von morgen\n# Ablage: /config/packages/infodisplay_schule.yaml, danach Entwicklerwerkzeuge → YAML → „Template-Entitäten“ neu laden.\n# Braucht die WebUntis-Integration (HACS) mit einem Eintrag pro Kind.\n# Der Block zwischen KIND-ANFANG und KIND-ENDE steht einmal pro Kind (der Installer wiederholt ihn):\n#   __INFO_KIND_NAME__ = Name, __INFO_KIND_SLUG__ = Name klein ohne Umlaute, __INFO_KIND_EVENT__ = event.<kind>_stundenanderung,\n#   __INFO_KIND_UNTIS_GERAET__ = Geräte-ID des WebUntis-Eintrags (Einstellungen → Geräte → WebUntis → Gerät, ID steht in der Adresszeile)\n# Der Block ARBEITEN ist optional (Prüfungskalender der Kinder, z. B. calendar.<kind>_prufungen):\n#   __INFO_ARBEITEN_KALENDER__ = Liste der Kalender, __INFO_ARBEITEN_JINJA__ = [[\"Name\", \"calendar.x\"], …]\ntemplate:\n# --- KIND-ANFANG ---\n- triggers:\n  - trigger: time_pattern\n    minutes: /20\n  - trigger: homeassistant\n    event: start\n  - trigger: event\n    event_type: event_template_reloaded\n  - trigger: state\n    entity_id: __INFO_KIND_EVENT__\n  actions:\n  - action: webuntis.get_timetable\n    continue_on_error: true\n    data:\n      device_id: __INFO_KIND_UNTIS_GERAET__\n      start: \"{{ now().date().isoformat() }}\"\n      end: \"{{ (now() + timedelta(days=7)).date().isoformat() }}\"\n      apply_filter: true\n      show_cancelled: true\n      compact_result: true\n      compact_tolerance_minutes: 10\n    response_variable: tt\n  sensor:\n  - name: __INFO_KIND_NAME__ Ausfälle\n    unique_id: infodisplay_untis___INFO_KIND_SLUG___ausfaelle\n    default_entity_id: sensor.infodisplay_ausfaelle___INFO_KIND_SLUG__\n    icon: mdi:school-outline\n    state: >\n      {% set heute = now().date() %}\n      {% set ns = namespace(n=0) %}\n      {% for les in (tt.lessons if tt is defined and tt.lessons is defined else []) if les.code == 'cancelled' %}\n        {% if (as_local(as_datetime(les.start)).date() - heute).days <= 1 %}{% set ns.n = ns.n + 1 %}{% endif %}\n      {% endfor %}\n      {{ ns.n }}\n    attributes:\n      ausfaelle: >\n        {% set heute = now().date() %}\n        {% set ns = namespace(l=[]) %}\n        {% for les in (tt.lessons if tt is defined and tt.lessons is defined else []) if les.code == 'cancelled' %}\n          {% set s = as_local(as_datetime(les.start)) %}\n          {% set e = as_local(as_datetime(les.end)) %}\n          {% if (s.date() - heute).days <= 1 %}\n            {% set ns.l = ns.l + [{'tag': 'heute' if s.date() == heute else 'morgen', 'von': s.strftime('%H:%M'), 'bis': e.strftime('%H:%M'), 'ende': e.isoformat(), 'fach': les.name}] %}\n          {% endif %}\n        {% endfor %}\n        {{ ns.l }}\n# --- KIND-ENDE ---\n# --- ARBEITEN-ANFANG ---\n- triggers:\n  - trigger: time_pattern\n    minutes: 5\n  - trigger: homeassistant\n    event: start\n  - trigger: event\n    event_type: event_template_reloaded\n  actions:\n  - action: calendar.get_events\n    continue_on_error: true\n    target:\n      entity_id: __INFO_ARBEITEN_KALENDER__\n    data:\n      start_date_time: \"{{ (today_at() + timedelta(days=1)).isoformat() }}\"\n      end_date_time: \"{{ (today_at() + timedelta(days=2)).isoformat() }}\"\n    response_variable: pr\n  sensor:\n  - name: Arbeiten morgen\n    unique_id: infodisplay_untis_arbeiten_morgen\n    default_entity_id: sensor.infodisplay_arbeiten_morgen\n    icon: mdi:file-document-edit-outline\n    state: >\n      {% set p = pr if pr is defined else {} %}\n      {% set ns = namespace(n=0) %}\n      {% for kind, cal in __INFO_ARBEITEN_JINJA__ %}{% set ns.n = ns.n + (p.get(cal, {}).get('events', []) | count) %}{% endfor %}\n      {{ ns.n }}\n    attributes:\n      arbeiten: >-\n        {% set p = pr if pr is defined else {} %}\n        {% set ns = namespace(l=[]) %}\n        {% for kind, cal in __INFO_ARBEITEN_JINJA__ %}\n          {% for e in p.get(cal, {}).get('events', []) %}\n            {% set ns.l = ns.l + [{'kind': kind, 'titel': e.summary}] %}\n          {% endfor %}\n        {% endfor %}\n        {{ ns.l }}\n# --- ARBEITEN-ENDE ---\n", "pakete/infodisplay_cartoons.yaml": "# Infodisplay – NICHTLUSTIG-Cartoons (joscha.com) für den Bilderrahmen\n# Ablage: /config/packages/infodisplay_cartoons.yaml, danach HA neu starten.\n# Holt 12 zufällige Cartoons, bringt sie auf 16:9 (Rand in der Cartoonfarbe) und ersetzt die vom Vortag.\n# Die Cartoons bleiben Eigentum von Joscha Sauer – nur für die private Anzeige zu Hause.\nshell_command:\n  infodisplay_cartoons_holen: |-\n    set -e\n    D=/media/bilderrahmen\n    T=/tmp/infodisplay_cartoons\n    rm -rf \"$T\"; mkdir -p \"$T\"\n    curl -fsSL -m 30 -A \"Mozilla/5.0\" https://joscha.com/get_cartoons_list.php -o \"$T/liste.json\"\n    python3 - \"$T\" \"$D\" 12 <<'PY'\n    import json, random, sys, os, glob, io, shutil, urllib.request\n    from PIL import Image\n    t, d, anzahl = sys.argv[1], sys.argv[2], int(sys.argv[3])\n    liste = [c for c in json.load(open(t + '/liste.json')) if c.get('image')]\n    neu = 0\n    for c in random.sample(liste, min(len(liste), anzahl * 2)):\n        if neu >= anzahl:\n            break\n        try:\n            req = urllib.request.Request('https://joscha.com/data/media/cartoons/' + c['image'], headers={'User-Agent': 'Mozilla/5.0'})\n            img = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=30).read())).convert('RGBA')\n        except Exception as e:\n            print('Fehler', c.get('slug'), e)\n            continue\n        W, H = 1920, 1080\n        s = min(W * 0.92 / img.width, H * 0.92 / img.height)\n        img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)\n        try:\n            bg = Image.new('RGB', (W, H), c.get('color') or '#111111')\n        except Exception:\n            bg = Image.new('RGB', (W, H), '#111111')\n        bg.paste(img, ((W - img.width) // 2, (H - img.height) // 2), img)\n        bg.save(t + '/cartoon_' + c['slug'] + '.jpg', quality=88)\n        neu += 1\n    if neu:\n        for f in glob.glob(d + '/cartoon_*'):\n            os.remove(f)\n        for f in glob.glob(t + '/cartoon_*.jpg'):\n            shutil.move(f, d + '/' + os.path.basename(f))\n    print(neu, 'Cartoons im Bilderrahmen')\n    PY\n    rm -rf \"$T\"\n  infodisplay_cartoons_entfernen: \"rm -f /media/bilderrahmen/cartoon_*\"\n"}};
+
+// ---------- Hilfsfunktionen ----------
+const $ = id => document.getElementById(id);
+const sicher = (f, d) => { try { return f(); } catch (e) { return d; } };
+const slug = s => String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+const zeige = n => {
+  ['s1', 's2', 's3', 's4', 's5'].forEach((id, i) => { if (i + 1 > 1) $(id).classList.toggle('versteckt', i + 1 !== n && !(n === 2 && id === 's1')); });
+  if (n >= 3) $('s1').classList.add('versteckt'); else $('s1').classList.remove('versteckt');
+  document.querySelectorAll('#schritte span').forEach(s => s.classList.toggle('an', Number(s.dataset.s) === n));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+// ---------- Verbindung ----------
+const HA = { url: '', token: '', ws: null, id: 1, warte: {}, states: [], reg: [], geraete: [], dienste: {}, benutzer: [], themes: [], eintraege: [], ressourcen: [], dashboards: [], config: {} };
+
+async function tokenAusSitzung() {
+  const t = sicher(() => JSON.parse(localStorage.getItem('hassTokens')), null);
+  if (!t || !t.access_token) return null;
+  if (t.expires && t.expires > Date.now() + 30000) return t.access_token;
+  if (!t.refresh_token) return t.access_token;
+  const body = new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: t.clientId || (location.origin + '/') });
+  const r = await fetch(location.origin + '/auth/token', { method: 'POST', body });
+  if (!r.ok) return null;
+  const n = await r.json();
+  return n.access_token;
+}
+
+function wsVerbinden(url, token) {
+  return new Promise((ok, fehler) => {
+    const ws = new WebSocket(url.replace(/^http/, 'ws') + '/api/websocket');
+    const tm = setTimeout(() => fehler(new Error('Keine Antwort von Home Assistant')), 10000);
+    ws.onerror = () => { clearTimeout(tm); fehler(new Error('WebSocket-Verbindung fehlgeschlagen')); };
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: token }));
+      else if (m.type === 'auth_invalid') { clearTimeout(tm); fehler(new Error('Anmeldung abgelehnt: ' + (m.message || ''))); }
+      else if (m.type === 'auth_ok') { clearTimeout(tm); HA.ha_version = m.ha_version; ok(ws); }
+      else if (m.id && HA.warte[m.id]) { const w = HA.warte[m.id]; delete HA.warte[m.id]; m.success === false ? w.fehler(new Error((m.error && (m.error.message || m.error.code)) || 'Fehler')) : w.ok(m.result); }
+    };
+  });
+}
+function ws(msg) {
+  return new Promise((ok, fehler) => {
+    const id = HA.id++;
+    HA.warte[id] = { ok, fehler };
+    HA.ws.send(JSON.stringify(Object.assign({ id }, msg)));
+    setTimeout(() => { if (HA.warte[id]) { delete HA.warte[id]; fehler(new Error('Zeitüberschreitung: ' + msg.type)); } }, 30000);
+  });
+}
+async function rest(methode, pfad, daten) {
+  const r = await fetch(HA.url + pfad, { method: methode, headers: { Authorization: 'Bearer ' + HA.token, 'Content-Type': 'application/json' }, body: daten === undefined ? undefined : JSON.stringify(daten) });
+  const txt = await r.text();
+  const j = sicher(() => JSON.parse(txt), txt);
+  if (!r.ok) { const e = new Error((j && j.message) || txt || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+
+$('ha_url').value = location.protocol.startsWith('http') ? location.origin : '';
+$('verbinden').onclick = async () => {
+  const st = $('verbinden_status');
+  st.className = 'status'; st.textContent = 'Verbinde …';
+  try {
+    HA.url = $('ha_url').value.trim().replace(/\/+$/, '');
+    if (!HA.url) throw new Error('Bitte die Adresse eintragen.');
+    HA.token = $('ha_token').value.trim() || (HA.url === location.origin ? await tokenAusSitzung() : null);
+    if (!HA.token) throw new Error('Keine Anmeldung gefunden – bitte ein langlebiges Zugriffstoken einfügen.');
+    HA.ws = await wsVerbinden(HA.url, HA.token);
+    await datenLaden();
+    st.className = 'status ok'; st.textContent = 'Verbunden mit Home Assistant ' + (HA.ha_version || '') + '.';
+    formularFuellen();
+    zeige(2);
+  } catch (e) { st.className = 'status fehler'; st.textContent = e.message; }
+};
+
+async function datenLaden() {
+  const [states, reg, geraete, dienste, ress, dash, cfg] = await Promise.all([
+    ws({ type: 'get_states' }), ws({ type: 'config/entity_registry/list' }), ws({ type: 'config/device_registry/list' }),
+    ws({ type: 'get_services' }), ws({ type: 'lovelace/resources' }).catch(() => []), ws({ type: 'lovelace/dashboards/list' }).catch(() => []), ws({ type: 'get_config' })]);
+  Object.assign(HA, { states, reg, geraete, dienste, ressourcen: ress, dashboards: dash, config: cfg });
+  HA.benutzer = await ws({ type: 'config/auth/list' }).catch(() => []);
+  const th = await ws({ type: 'frontend/get_themes' }).catch(() => null);
+  HA.themes = th && th.themes ? Object.keys(th.themes).sort() : [];
+  HA.eintraege = await ws({ type: 'config_entries/get' }).catch(() => []);
+  voraussetzungenZeigen();
+}
+const plattform = id => (HA.reg.find(r => r.entity_id === id) || {}).platform;
+const zustand = id => HA.states.find(s => s.entity_id === id);
+const name = s => (s.attributes && s.attributes.friendly_name) || s.entity_id;
+const domainListe = (dom, filter) => HA.states.filter(s => s.entity_id.startsWith(dom + '.') && (!filter || filter(s))).sort((a, b) => name(a).localeCompare(name(b), 'de'));
+
+function voraussetzungenZeigen() {
+  const r = HA.ressourcen.map(x => x.url || '');
+  const hat = t => r.some(u => u.includes(t));
+  const integ = d => HA.eintraege.some(e => e.domain === d);
+  const zeilen = [
+    ['button-card (HACS)', hat('button-card')], ['WallPanel (HACS)', hat('wallpanel')], ['Kiosk Mode (HACS)', hat('kiosk-mode')],
+    ['Android Debug Bridge (Fire TV)', integ('androidtv')], ['Node-RED Companion', integ('nodered')],
+    ['WebUntis (nur Unterrichtsausfall)', integ('webuntis')], ['Open Public Transport (nur Bus)', integ('openpublictransport')]];
+  $('voraussetzungen').innerHTML = '<b>Voraussetzungen</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
+    zeilen.map(([n, ok]) => '<span class="pille ' + (ok ? 'ok' : 'fehlt') + '">' + (ok ? '✓ ' : '✗ ') + n + '</span>').join('') + '</div>' +
+    '<p class="hilfe">Fehlende HACS-Karten vorher über HACS installieren – sonst bleibt das Dashboard leer. Die Integrationen werden nur für die jeweiligen Module gebraucht.</p>';
+  $('voraussetzungen').classList.remove('versteckt');
+}
+
+// ---------- Formular ----------
+function optionen(sel, eintraege, opts = {}) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  const leer = el.dataset.leer;
+  el.innerHTML = (leer ? '<option value="">' + leer + '</option>' : '') + eintraege.map(e => '<option value="' + e[0] + '">' + e[1] + '</option>').join('');
+  if (opts.wert !== undefined) setzeWert(el, opts.wert);
+}
+const ent = (dom, filter) => domainListe(dom, filter).map(s => [s.entity_id, name(s) + ' (' + s.entity_id + ')']);
+function setzeWert(el, w) {
+  if (el.multiple) { const a = [].concat(w || []); [...el.options].forEach(o => o.selected = a.includes(o.value)); }
+  else if (el.type === 'checkbox') el.checked = !!w;
+  else el.value = w === undefined || w === null ? '' : w;
+}
+const wert = el => el.multiple ? [...el.selectedOptions].map(o => o.value) : el.type === 'checkbox' ? el.checked : (el.value || '').trim();
+
+function formularFuellen() {
+  const ftv = ent('media_player', s => plattform(s.entity_id) === 'androidtv');
+  optionen('fire_tv', ftv.length ? ftv : ent('media_player'));
+  optionen('tv', ent('media_player'));
+  optionen('wetter', ent('weather'));
+  const notify = Object.keys(HA.dienste.notify || {}).filter(n => n.startsWith('mobile_app_')).sort().map(n => [n, n]);
+  optionen('handy', notify);
+  optionen('theme', HA.themes.map(t => [t, t]));
+  optionen('personen', ent('person'));
+  optionen('personen_meldung', ent('person'));
+  optionen('kiosk_benutzer', HA.benutzer.filter(u => !u.system_generated).map(u => [u.name.toLowerCase(), u.name]));
+  optionen('abfall', ent('sensor', s => /abfall|abholung|waste|müll|muell|tonne/i.test(s.entity_id + name(s))).concat(ent('sensor', s => !/abfall|abholung|waste|müll|muell|tonne/i.test(s.entity_id + name(s)))));
+  optionen('einkauf', ent('todo'));
+  optionen('heizungen', ent('climate'));
+  optionen('zone_anfahrt', ent('zone', s => s.entity_id !== 'zone.home'));
+  optionen('kaffee', ent('binary_sensor'));
+  optionen('eauto_laedt', ent('binary_sensor'));
+  optionen('kalender', ent('calendar'));
+  optionen('bus_sensor', ent('sensor', s => Array.isArray(s.attributes.departures)).concat(ent('sensor', s => !Array.isArray(s.attributes.departures))));
+  $('ha_url_lan').value = HA.config.internal_url || (HA.url.startsWith('http') ? HA.url : '');
+  if (!$('kiosk_benutzer').selectedOptions.length) [...$('kiosk_benutzer').options].forEach(o => { if (/kiosk|glotze|tv|display|küche|kueche/i.test(o.value)) o.selected = true; });
+  [...$('personen').options].forEach(o => o.selected = true);
+  batterieTreffer();
+  const gespeichert = sicher(() => JSON.parse(localStorage.getItem('infodisplay_installer')), null);
+  if (gespeichert) einstellungenSetzen(gespeichert);
+}
+document.querySelectorAll('.modul .schalter').forEach(cb => {
+  const m = cb.closest('.modul');
+  const f = () => m.classList.toggle('aus', !cb.checked);
+  cb.addEventListener('change', f); f();
+});
+$('batterie_muster').addEventListener('input', () => batterieTreffer());
+let urlVonHand = false;
+const nameAktualisieren = () => {
+  const k = slug($('anzeige_name').value) || 'infodisplay';
+  $('kuerzel').value = k;
+  if (!urlVonHand) { let u = k.replace(/_/g, '-'); if (!u.includes('-')) u = (u === 'infodisplay' ? 'infodisplay-tv' : 'infodisplay-' + u); $('dashboard_url').value = u; }
+};
+$('anzeige_name').addEventListener('input', nameAktualisieren);
+$('dashboard_url').addEventListener('input', () => { urlVonHand = true; });
+nameAktualisieren();
+function batterieTreffer() {
+  let re; try { re = new RegExp($('batterie_muster').value); } catch (e) { $('batterie_treffer').textContent = 'Muster ungültig'; return; }
+  const t = HA.states.filter(s => s.entity_id.startsWith('binary_sensor.') && re.test(s.entity_id));
+  $('batterie_treffer').textContent = t.length ? t.length + ' Sensor(en): ' + t.slice(0, 4).map(s => s.entity_id).join(', ') + (t.length > 4 ? ' …' : '') : 'kein Treffer';
+}
+
+// Listen (Geräte, Drucker, Kinder)
+const LISTEN = {
+  geraete: { ziel: 'geraete_liste', felder: [
+    ['name', 'Name', 'text', 'Waschmaschine'], ['icon', 'Symbol (mdi:…)', 'text', 'mdi:washing-machine'], ['farbe', 'Farbe', 'text', '#64b5f6'],
+    ['status', 'Status-Entität', 'ent:sensor,binary_sensor'], ['aktiv', 'Läuft bei Zustand (Komma-getrennt, leer = alles außer aus/idle)', 'text', ''],
+    ['fortschritt', 'Fortschritt in % (optional)', 'ent:sensor'], ['rest', 'Restzeit (optional)', 'ent:sensor'], ['rest_einheit', 'Einheit der Restzeit', 'wahl:min=Minuten,h=Stunden,s=Sekunden'],
+    ['endzeit', 'Endzeitpunkt (optional)', 'ent:sensor'], ['laufzeit', 'Bisherige Laufzeit (optional, gleiche Einheit)', 'ent:sensor'], ['nur_mit_restzeit', 'Nur zeigen, wenn Restzeit > 0', 'check']] },
+  drucker: { ziel: 'drucker_liste', felder: [
+    ['name', 'Name', 'text', '3D-Drucker'], ['kamera', 'Kamera', 'ent:camera'], ['status', 'Status-Entität', 'ent:sensor'],
+    ['druckt', 'Zustand(e) beim Drucken (Komma-getrennt)', 'text', 'printing'], ['rest', 'Restzeit-Sensor', 'ent:sensor'], ['rest_einheit', 'Einheit der Restzeit', 'wahl:min=Minuten,s=Sekunden']] },
+  kinder: { ziel: 'kinder_liste', felder: [
+    ['name', 'Name', 'text', ''], ['geraet', 'WebUntis-Eintrag', 'untis'], ['event', 'Stundenänderungs-Event', 'ent:event'],
+    ['handys', 'Push an (leer = keine Push; bei mehreren Displays nur bei einem wählen)', 'notify'], ['pruefungen', 'Prüfungskalender (optional)', 'ent:calendar']] }
+};
+function listenEintrag(art, werte = {}) {
+  const def = LISTEN[art];
+  const box = document.createElement('div');
+  box.className = 'liste-eintrag'; box.dataset.art = art;
+  const raster = document.createElement('div'); raster.className = 'raster';
+  def.felder.forEach(([k, label, typ, vor]) => {
+    const l = document.createElement('label'); l.className = typ === 'check' ? 'zeile-check' : 'feld';
+    let el;
+    if (typ === 'text') { el = document.createElement('input'); el.type = 'text'; el.value = vor || ''; }
+    else if (typ === 'check') { el = document.createElement('input'); el.type = 'checkbox'; }
+    else {
+      el = document.createElement('select');
+      if (typ.startsWith('ent:')) { el.dataset.leer = '– keine –'; const doms = typ.slice(4).split(','); optionen(el, doms.flatMap(d => ent(d))); }
+      else if (typ.startsWith('wahl:')) { optionen(el, typ.slice(5).split(',').map(x => x.split('='))); }
+      else if (typ === 'notify') { el.multiple = true; optionen(el, Object.keys(HA.dienste.notify || {}).filter(n => n.startsWith('mobile_app_')).sort().map(n => [n, n])); }
+      else if (typ === 'untis') {
+        el.dataset.leer = '– wählen –';
+        const ids = HA.eintraege.filter(e => e.domain === 'webuntis').map(e => e.entry_id);
+        optionen(el, HA.geraete.filter(g => (g.config_entries || []).some(c => ids.includes(c))).map(g => [g.id, g.name_by_user || g.name || g.id]));
+      }
+    }
+    el.dataset.k = k;
+    if (werte[k] !== undefined) setzeWert(el, k === 'aktiv' || k === 'druckt' ? [].concat(werte[k]).join(', ') : werte[k]);
+    if (typ === 'check') { l.appendChild(el); l.appendChild(document.createTextNode(' ' + label)); }
+    else { const b = document.createElement('b'); b.textContent = label; l.appendChild(b); l.appendChild(el); }
+    raster.appendChild(l);
+  });
+  const weg = document.createElement('button'); weg.className = 'weg'; weg.textContent = '×'; weg.title = 'Entfernen'; weg.onclick = () => box.remove();
+  box.appendChild(weg); box.appendChild(raster);
+  $(def.ziel).appendChild(box);
+}
+$('geraet_dazu').onclick = () => listenEintrag('geraete');
+$('drucker_dazu').onclick = () => listenEintrag('drucker');
+$('kind_dazu').onclick = () => listenEintrag('kinder');
+const listeLesen = art => [...$(LISTEN[art].ziel).querySelectorAll('.liste-eintrag')].map(b => {
+  const o = {};
+  b.querySelectorAll('[data-k]').forEach(el => { o[el.dataset.k] = wert(el); });
+  ['aktiv', 'druckt'].forEach(k => { if (typeof o[k] === 'string') o[k] = o[k].split(',').map(x => x.trim()).filter(Boolean); });
+  return o;
+});
+
+const FELDER = ['anzeige_name', 'dashboard_url', 'fire_tv', 'tv', 'ha_url_lan', 'wetter', 'handy', 'theme', 'personen', 'kiosk_benutzer', 'abfall', 'einkauf', 'heizungen', 'zone_anfahrt', 'zone_neu',
+  'kaffee', 'kaffee_name', 'personen_meldung', 'eauto_laedt', 'eauto_name', 'eauto_text', 'batterie_muster', 'kalender', 'morgen_ab', 'bereitschaft', 'bereitschaft_ende',
+  'bus_sensor', 'bus_name', 'bus_von', 'bus_bis', 'bus_werktags', 'bus_live', 'ueberschreiben'];
+function einstellungenLesen() {
+  const e = { felder: {}, module: {}, listen: {} };
+  FELDER.forEach(f => e.felder[f] = wert($(f)));
+  document.querySelectorAll('.modul').forEach(m => e.module[m.dataset.modul] = m.querySelector('.schalter').checked);
+  Object.keys(LISTEN).forEach(a => e.listen[a] = listeLesen(a));
+  return e;
+}
+function einstellungenSetzen(e) {
+  Object.entries(e.felder || {}).forEach(([f, w]) => { if ($(f)) setzeWert($(f), w); });
+  if (e.felder && e.felder.dashboard_url) urlVonHand = true;
+  nameAktualisieren();
+  document.querySelectorAll('.modul').forEach(m => { if (e.module && m.dataset.modul in e.module) { const cb = m.querySelector('.schalter'); cb.checked = e.module[m.dataset.modul]; cb.dispatchEvent(new Event('change')); } });
+  Object.keys(LISTEN).forEach(a => { $(LISTEN[a].ziel).innerHTML = ''; (e.listen && e.listen[a] || []).forEach(w => listenEintrag(a, w)); });
+  batterieTreffer();
+}
+$('einst_speichern').onclick = () => {
+  const b = new Blob([JSON.stringify(einstellungenLesen(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'infodisplay-einstellungen-' + $('kuerzel').value + '.json'; a.click();
+};
+$('einst_laden').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; einstellungenSetzen(JSON.parse(await f.text())); $('formular_status').textContent = 'Einstellungen geladen.'; };
+
+// ---------- Werte & Vorlagen ----------
+function werteBauen(e) {
+  const F = e.felder, M = e.module, L = e.listen;
+  const fehler = [];
+  const NAME = (F.anzeige_name || '').trim(), KUERZEL = slug(NAME);
+  if (!KUERZEL) fehler.push('Name des Displays fehlt');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)+$/.test(F.dashboard_url)) fehler.push('Adresse des Dashboards: nur Kleinbuchstaben, Ziffern und Bindestriche, mindestens ein Bindestrich');
+  if (!F.fire_tv) fehler.push('Fire-TV-Stick fehlt');
+  if (!F.wetter) fehler.push('Wetter fehlt');
+  if (!F.handy) fehler.push('Handy für Hinweise fehlt');
+  if (!/^https?:\/\//.test(F.ha_url_lan)) fehler.push('Adresse für den Stick muss mit http:// oder https:// beginnen');
+  if (!F.kiosk_benutzer.length) fehler.push('Bitte den HA-Benutzer des Sticks wählen');
+  if (M.anfahrt && !F.zone_anfahrt && !F.zone_neu) fehler.push('Anfahrt: Zone wählen oder neu anlegen');
+  if (M.termine && !F.kalender) fehler.push('Termine: Kalender fehlt');
+  if (M.bus && !F.bus_sensor) fehler.push('Bus: Sensor fehlt');
+  const kinder = M.schule ? L.kinder.filter(k => k.name) : [];
+  if (M.schule) kinder.forEach(k => { if (!k.geraet || !k.event) fehler.push('Kind „' + k.name + '“: WebUntis-Eintrag und Event wählen'); });
+  if (M.schule && !kinder.length) fehler.push('Unterrichtsausfall: mindestens ein Kind eintragen');
+  const geraete = M.geraete ? L.geraete.filter(g => g.name && g.status) : [];
+  const drucker = M.drucker ? L.drucker.filter(d => d.name && d.kamera && d.status && d.rest) : [];
+  if (M.drucker && !drucker.length) fehler.push('Druck-Livebild: Name, Kamera, Status und Restzeit je Drucker ausfüllen');
+  kinder.forEach(k => k.slug = slug(k.name));
+  drucker.forEach((d, i) => d.key = 'drucker_' + (i + 1) + '_' + slug(d.name));
+
+  const zone = M.anfahrt ? (F.zone_neu ? 'zone.fast_zuhause' : F.zone_anfahrt) : '';
+  const termine = M.termine ? { heute: 'sensor.termine_heute', morgen: 'sensor.termine_morgen', bereitschaft: F.bereitschaft || '', bereitschaft_ende_stunde: Number(F.bereitschaft_ende) || 12, morgen_ab_stunde: Number(F.morgen_ab) } : null;
+  const schule = kinder.length ? { kinder: kinder.map(k => ({ name: k.name, sensor: 'sensor.infodisplay_ausfaelle_' + k.slug })), arbeiten: kinder.some(k => k.pruefungen) ? 'sensor.infodisplay_arbeiten_morgen' : '' } : null;
+  const cfg = {
+    wetter: F.wetter, abfall: F.abfall || '', einkauf: F.einkauf || '',
+    bus: M.bus ? { sensor: F.bus_sensor, name: F.bus_name, von: F.bus_von, bis: F.bus_bis, nur_werktags: F.bus_werktags, live: F.bus_live } : null,
+    termine, schule,
+    geraete: geraete.map(g => { const o = { name: g.name, icon: g.icon, farbe: g.farbe, status: g.status }; ['aktiv', 'fortschritt', 'rest', 'rest_einheit', 'endzeit', 'laufzeit', 'nur_mit_restzeit'].forEach(k => { if (g[k] && (!Array.isArray(g[k]) || g[k].length)) o[k] = g[k]; }); return o; })
+  };
+  const einzig = a => [...new Set(a.filter(Boolean))];
+  const geraeteEnt = geraete.flatMap(g => [g.status, g.fortschritt, g.rest, g.endzeit, g.laufzeit]);
+  const V = {
+    NAME, KUERZEL, DASHBOARD_URL: F.dashboard_url,
+    FIRE_TV: F.fire_tv, TV: F.tv || null, HA_URL: F.ha_url_lan.replace(/\/+$/, ''), HANDY: F.handy, PERSONEN: F.personen, ZONE_ANFAHRT: zone || null,
+    KIOSK_BENUTZER: F.kiosk_benutzer, EINKAUF: F.einkauf || null, THEME: F.theme || null,
+    HEIZUNGEN_JINJA: JSON.stringify(F.heizungen),
+    KAFFEE: M.meldungen && F.kaffee ? F.kaffee : null, KAFFEE_NAME: F.kaffee_name,
+    PERSONEN_MELDUNG: M.meldungen && F.personen_meldung.length ? F.personen_meldung : null,
+    EAUTO_LAEDT: M.meldungen && F.eauto_laedt ? F.eauto_laedt : null, EAUTO_NAME: F.eauto_name, EAUTO_TEXT: F.eauto_text,
+    BATTERIE_MUSTER: F.batterie_muster, KALENDER: F.kalender,
+    WEBHOOK_ID: 'bilderrahmen_' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''),
+    CONFIG: JSON.stringify(cfg),
+    UPDATE_INFO: einzig(['sun.sun', cfg.abfall, termine && termine.heute, termine && termine.morgen, cfg.bus && cfg.bus.sensor]),
+    UPDATE_BILD: einzig(['sun.sun', cfg.wetter, cfg.abfall, cfg.einkauf, ...geraeteEnt, termine && termine.heute, termine && termine.morgen, cfg.bus && cfg.bus.sensor, ...(schule ? schule.kinder.map(k => k.sensor) : []), schule && schule.arbeiten])
+  };
+  const flags = { ZONE_ANFAHRT: !!zone, TV: !!F.tv, KAFFEE: !!V.KAFFEE, PERSONEN_MELDUNG: !!V.PERSONEN_MELDUNG, EAUTO_LAEDT: !!V.EAUTO_LAEDT };
+  return { V, flags, cfg, kinder, drucker, M, F, fehler, NAME, KUERZEL };
+}
+
+function ersetzen(obj, V, flags) {
+  const ganz = /^__INFO_([A-Z0-9]+(?:_[A-Z0-9]+)*)__$/;
+  const weg = Symbol('weg');
+  const lauf = o => {
+    if (Array.isArray(o)) {
+      const out = [];
+      o.forEach(x => { const r = lauf(x); if (r === weg) return; if (r && r.__spread) out.push(...r.werte); else out.push(r); });
+      return out;
+    }
+    if (o && typeof o === 'object') {
+      if ('info_wenn' in o && !flags[o.info_wenn]) return weg;
+      const out = {};
+      Object.entries(o).forEach(([k, v]) => { if (k === 'info_wenn') return; const r = lauf(v); if (r === weg || r === null || r === undefined) return; out[k] = r; });
+      return out;
+    }
+    if (typeof o === 'string') {
+      const m = o.match(ganz);
+      if (m && m[1] in V) { const w = V[m[1]]; return w === null || w === undefined || w === '' ? weg : w; }
+      return o.replace(/__INFO_([A-Z0-9]+(?:_[A-Z0-9]+)*)__/g, (all, k) => k in V ? (typeof V[k] === 'string' ? V[k] : JSON.stringify(V[k])) : all);
+    }
+    return o;
+  };
+  return lauf(obj);
+}
+const textErsetzen = (t, V) => t.replace(/__INFO_([A-Z0-9]+(?:_[A-Z0-9]+)*)__/g, (all, k) => k in V ? (typeof V[k] === 'string' ? V[k] : JSON.stringify(V[k])) : all);
+const restPlatzhalter = o => { const s = typeof o === 'string' ? o : JSON.stringify(o); const m = s.match(/__INFO_[A-Z0-9]+(?:_[A-Z0-9]+)*__/g); return m ? [...new Set(m)] : []; };
+
+function planBauen(e) {
+  const W = werteBauen(e);
+  if (W.fehler.length) return W;
+  const { V, flags, M, kinder, drucker, NAME, KUERZEL } = W;
+  const P = [];
+  const helfer = (typ, daten, entity) => P.push({ art: 'Helfer', typ, daten, entity, name: daten.name });
+  helfer('input_text', { name: NAME + ' Meldung Titel', max: 100 }, 'input_text.' + KUERZEL + '_meldung_titel');
+  helfer('input_text', { name: NAME + ' Meldung Text', max: 255 }, 'input_text.' + KUERZEL + '_meldung_text');
+  helfer('input_text', { name: NAME + ' Meldung Icon', max: 100 }, 'input_text.' + KUERZEL + '_meldung_icon');
+  helfer('timer', { name: NAME + ' Meldung', duration: '00:00:08' }, 'timer.' + KUERZEL + '_meldung');
+  if (M.drucker) helfer('input_text', { name: NAME + ' Live-Kamera', max: 100, initial: 'aus' }, 'input_text.' + KUERZEL + '_live_kamera');
+  if (M.cartoons) helfer('input_boolean', { name: 'Infodisplay Cartoons', icon: 'mdi:emoticon-lol-outline' }, 'input_boolean.infodisplay_cartoons');
+  if (M.batterie) {
+    helfer('input_boolean', { name: 'Batterie-Warnung bestätigt', icon: 'mdi:battery-check' }, 'input_boolean.batterie_warnung_bestatigt');
+    P.push({ art: 'Template-Sensor', name: 'Batterie-Probleme', entity: 'sensor.batterie_probleme', state: textErsetzen(VORLAGEN.texte['helfer/batterie-probleme.jinja'], V).trim() });
+  }
+  if (M.anfahrt && e.felder.zone_neu) P.push({ art: 'Zone', name: 'Fast zuhause', entity: 'zone.fast_zuhause' });
+
+  const skript = (datei, key) => P.push({ art: 'Skript', key, name: ersetzen(VORLAGEN.yaml[datei], V, flags).alias, entity: 'script.' + key, config: ersetzen(VORLAGEN.yaml[datei], V, flags) });
+  skript('skripte/infodisplay_meldung_anzeigen.yaml', KUERZEL + '_meldung_anzeigen');
+  if (M.batterie) skript('skripte/infodisplay_batterie_push_senden.yaml', 'infodisplay_batterie_push_senden');
+
+  const aut = (datei, id, extraV = {}) => {
+    const c = ersetzen(VORLAGEN.yaml[datei], Object.assign({}, V, extraV), flags);
+    c.id = id;
+    P.push({ art: 'Automation', id, name: c.alias, config: c });
+  };
+  const K = KUERZEL + '_';
+  aut('automationen/infodisplay_an_kiosk.yaml', K + 'an_kiosk');
+  aut('automationen/infodisplay_aus.yaml', K + 'aus');
+  aut('automationen/infodisplay_zurueck_zum_kiosk.yaml', K + 'zurueck_zum_kiosk');
+  aut('automationen/infodisplay_kiosk_nach_neustart.yaml', K + 'kiosk_nach_neustart');
+  aut('automationen/infodisplay_fire_tv_nicht_erreichbar.yaml', K + 'fire_tv_nicht_erreichbar');
+  aut('automationen/infodisplay_push_als_eilmeldung.yaml', K + 'push_als_eilmeldung');
+  if (M.meldungen && (flags.KAFFEE || flags.PERSONEN_MELDUNG || flags.EAUTO_LAEDT)) aut('automationen/infodisplay_meldungen.yaml', K + 'meldungen');
+  if (M.batterie) { aut('automationen/infodisplay_batterie_push.yaml', 'infodisplay_batterie_push'); aut('automationen/infodisplay_batterie_eilmeldung.yaml', K + 'batterie_eilmeldung'); }
+  if (M.cartoons) aut('automationen/infodisplay_cartoons.yaml', 'infodisplay_cartoons');
+  drucker.forEach(d => aut('automationen/infodisplay_druck_livebild.yaml', K + 'druck_livebild_' + d.key, {
+    DRUCKER_KEY: d.key, DRUCKER_NAME: d.name, DRUCKER_REST: d.rest, DRUCKER_STATUS: d.status, DRUCKER_DRUCKT: d.druckt.length ? d.druckt : ['printing'],
+    DRUCKER_SCHWELLE: d.rest_einheit === 's' ? 121 : 2.01 }));
+  kinder.forEach(k => aut('automationen/infodisplay_unterrichtsausfall.yaml', K + 'unterrichtsausfall_' + k.slug, {
+    KIND_NAME: k.name, KIND_SLUG: k.slug, KIND_EVENT: k.event, KIND_UNTIS_GERAET: k.geraet, KIND_HANDYS: k.handys }));
+
+  // Dashboard
+  const karten = drucker.map(d => ersetzen(VORLAGEN.yaml['dashboard/kamera-karte.yaml'], Object.assign({}, V, { DRUCKER_KEY: d.key, DRUCKER_KAMERA: d.kamera }), flags));
+  const dash = ersetzen(VORLAGEN.yaml['dashboard/infodisplay.yaml'], Object.assign({}, V, { KAMERA_KARTEN: { __spread: true, werte: karten } }), flags);
+  sicher(() => { if (!V.EINKAUF) delete dash.views[0].cards[0].custom_fields.einkauf; });
+  P.push({ art: 'Dashboard', name: NAME + ' (/' + V.DASHBOARD_URL + ')', url_path: V.DASHBOARD_URL, titel: NAME, config: dash });
+
+  // Karten
+  P.push({ art: 'Karte', name: 'bilderrahmen-card', marker: 'Bilderrahmen-Karte fürs Infodisplay', js: textErsetzen(VORLAGEN.texte['karten/bilderrahmen-card.js'], V) });
+  P.push({ art: 'Karte', name: 'infodisplay-uhr-card', marker: 'infodisplay-uhr-card – schlichte Uhr', js: VORLAGEN.texte['karten/infodisplay-uhr-card.js'] });
+
+  // Platzhalter-Kontrolle
+  const rest = restPlatzhalter(P.map(p => p.config || p.js || p.state || ''));
+  if (rest.length) W.fehler.push('Interner Fehler – nicht ersetzte Platzhalter: ' + rest.join(', '));
+  W.plan = P;
+  return W;
+}
+
+// ---------- Vorschau ----------
+let PLAN = null;
+async function vorhanden(p) {
+  if (p.art === 'Helfer' || p.art === 'Template-Sensor' || p.art === 'Zone' || p.art === 'Skript') return !!zustand(p.entity);
+  if (p.art === 'Automation') {
+    if (HA.states.some(s => s.entity_id.startsWith('automation.') && s.attributes.friendly_name === p.name)) return true;
+    try { await rest('GET', '/api/config/automation/config/' + encodeURIComponent(p.id)); return true; } catch (e) { return false; }
+  }
+  if (p.art === 'Dashboard') return HA.dashboards.some(d => d.url_path === p.url_path);
+  if (p.art === 'Karte') return HA.ressourcen.some(r => (r.url || '').includes(p.name) || sicher(() => decodeURIComponent(escape(atob((r.url || '').split(',')[1] || ''))).includes(p.marker), false));
+  return false;
+}
+$('zur_vorschau').onclick = async () => {
+  const e = einstellungenLesen();
+  sicher(() => localStorage.setItem('infodisplay_installer', JSON.stringify(e)));
+  const W = planBauen(e);
+  const st = $('formular_status');
+  if (W.fehler.length) { st.className = 'status fehler'; st.innerHTML = W.fehler.map(f => '• ' + f).join('<br>'); return; }
+  st.className = 'status'; st.textContent = 'Prüfe, was schon da ist …';
+  for (const p of W.plan) p.da = await vorhanden(p);
+  PLAN = W;
+  const ueber = e.felder.ueberschreiben;
+  $('plan').innerHTML = W.plan.map(p => '<tr><td>' + p.art + '</td><td>' + (p.name || '') + (p.entity ? ' <span class="pille">' + p.entity + '</span>' : '') + '</td><td>' +
+    (p.da ? '<span class="marke-da">vorhanden' + (ueber && ['Automation', 'Skript', 'Dashboard'].includes(p.art) ? ' – wird überschrieben' : ' – wird übersprungen') + '</span>' : '<span class="marke-neu">neu</span>') + '</td></tr>').join('');
+  st.textContent = '';
+  zeige(3);
+};
+$('zurueck').onclick = () => zeige(2);
+
+// ---------- Installieren ----------
+const log = t => { $('log').textContent += t + '\n'; $('log').scrollTop = 1e9; };
+async function templateSensorAnlegen(p) {
+  let f = await rest('POST', '/api/config/config_entries/flow', { handler: 'template', show_advanced_options: false });
+  if (f.type === 'menu') f = await rest('POST', '/api/config/config_entries/flow/' + f.flow_id, { next_step_id: 'sensor' });
+  f = await rest('POST', '/api/config/config_entries/flow/' + f.flow_id, { name: p.name, state: p.state });
+  if (f.type !== 'create_entry') throw new Error('Template-Helfer: ' + JSON.stringify(f.errors || f));
+}
+$('installieren').onclick = async () => {
+  zeige(4);
+  $('installieren').disabled = true;
+  const ueber = $('ueberschreiben').checked;
+  let fehlerZahl = 0;
+  for (const p of PLAN.plan) {
+    const titel = p.art + ' „' + p.name + '“';
+    try {
+      if (p.da && !(ueber && ['Automation', 'Skript', 'Dashboard'].includes(p.art))) { log('↷ ' + titel + ' – vorhanden, übersprungen'); continue; }
+      if (p.art === 'Helfer') await ws(Object.assign({ type: p.typ + '/create' }, p.daten));
+      else if (p.art === 'Template-Sensor') await templateSensorAnlegen(p);
+      else if (p.art === 'Zone') await ws({ type: 'zone/create', name: p.name, latitude: HA.config.latitude, longitude: HA.config.longitude, radius: 1000, passive: true, icon: 'mdi:home-import-outline' });
+      else if (p.art === 'Skript') await rest('POST', '/api/config/script/config/' + p.key, p.config);
+      else if (p.art === 'Automation') await rest('POST', '/api/config/automation/config/' + encodeURIComponent(p.id), p.config);
+      else if (p.art === 'Dashboard') {
+        if (!p.da) await ws({ type: 'lovelace/dashboards/create', url_path: p.url_path, title: p.titel, icon: 'mdi:television', show_in_sidebar: false, require_admin: false });
+        await ws({ type: 'lovelace/config/save', url_path: p.url_path, config: p.config });
+      }
+      else if (p.art === 'Karte') await ws({ type: 'lovelace/resources/create', res_type: 'module', url: 'data:text/javascript;charset=utf-8;base64,' + btoa(unescape(encodeURIComponent(p.js))) });
+      log('✓ ' + titel + (p.da ? ' – überschrieben' : ' – angelegt'));
+    } catch (e) { fehlerZahl++; log('✗ ' + titel + ' – ' + e.message); }
+  }
+  log(fehlerZahl ? '\nFertig mit ' + fehlerZahl + ' Fehler(n). Du kannst den Installer gefahrlos erneut ausführen – Vorhandenes wird übersprungen.' : '\nFertig, alles angelegt.');
+  restSchritteBauen();
+  $('weiter_rest').classList.remove('versteckt');
+};
+$('weiter_rest').onclick = () => zeige(5);
+
+// ---------- Restliche Schritte ----------
+function kopierBlock(titel, hilfe, text, datei) {
+  const id = 'k' + Math.random().toString(36).slice(2);
+  return '<details open><summary>' + titel + '</summary><p class="hilfe">' + hilfe + '</p><textarea class="code" id="' + id + '" readonly>' + text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea>' +
+    '<div class="knopfleiste"><button onclick="navigator.clipboard.writeText(document.getElementById(\'' + id + '\').value);this.textContent=\'Kopiert ✓\'">Kopieren</button>' +
+    (datei ? '<button onclick="const a=document.createElement(\'a\');a.href=URL.createObjectURL(new Blob([document.getElementById(\'' + id + '\').value]));a.download=\'' + datei + '\';a.click()">Als ' + datei + ' speichern</button>' : '') + '</div></details>';
+}
+function schulePaket(W) {
+  const t = VORLAGEN.texte['pakete/infodisplay_schule.yaml'];
+  const kopf = t.split('# --- KIND-ANFANG ---')[0];
+  const kind = t.split('# --- KIND-ANFANG ---')[1].split('# --- KIND-ENDE ---')[0];
+  const arb = t.split('# --- ARBEITEN-ANFANG ---')[1].split('# --- ARBEITEN-ENDE ---')[0];
+  let out = kopf + W.kinder.map(k => textErsetzen(kind, { KIND_NAME: k.name, KIND_SLUG: k.slug, KIND_EVENT: k.event, KIND_UNTIS_GERAET: k.geraet })).join('');
+  const pk = W.kinder.filter(k => k.pruefungen);
+  if (pk.length) out += textErsetzen(arb, { ARBEITEN_KALENDER: JSON.stringify(pk.map(k => k.pruefungen)), ARBEITEN_JINJA: JSON.stringify(pk.map(k => [k.name, k.pruefungen])) });
+  return out;
+}
+function restSchritteBauen() {
+  const W = PLAN, V = W.V;
+  let h = '';
+  h += kopierBlock('Node-RED: Foto-Verwaltung importieren', 'Node-RED öffnen → Menü → Importieren → einfügen → im Knoten „Bilderrahmen Webhook“ deinen HA-Server wählen → Deploy. Die Webhook-ID ist schon eingetragen und passt zur Foto-Karte. <b>Halte sie geheim</b> – wer sie kennt, kann Fotos hochladen und löschen.',
+    textErsetzen(VORLAGEN.texte['node-red/bilderrahmen-flow.json'], V), 'bilderrahmen-flow.json');
+  const pakete = [];
+  if (W.M.termine) pakete.push(['infodisplay_termine.yaml', textErsetzen(VORLAGEN.texte['pakete/infodisplay_termine.yaml'], V)]);
+  if (W.kinder.length) pakete.push(['infodisplay_schule.yaml', schulePaket(W)]);
+  if (W.M.cartoons) pakete.push(['infodisplay_cartoons.yaml', VORLAGEN.texte['pakete/infodisplay_cartoons.yaml']]);
+  if (pakete.length) {
+    h += '<p class="hilfe" style="margin-top:16px"><b>YAML-Pakete:</b> Lege die Dateien unter <code>/config/packages/</code> ab (z. B. mit dem File editor). In der <code>configuration.yaml</code> muss stehen:<br><code>homeassistant:<br>&nbsp;&nbsp;packages: !include_dir_named packages</code><br>Danach HA neu starten (beim ersten Mal) bzw. Entwicklerwerkzeuge → YAML → „Template-Entitäten“ neu laden.</p>';
+    pakete.forEach(([d, t]) => { h += kopierBlock('Paket ' + d, 'Datei <code>/config/packages/' + d + '</code>', t, d); });
+  }
+  h += '<details open><summary>Fire TV einrichten</summary><p class="hilfe">Fully Kiosk Browser auf den Stick, Start-URL <code>' + V.HA_URL + '/' + V.DASHBOARD_URL + '/info</code>, mit dem Benutzer <b>' + W.F.kiosk_benutzer.join(', ') + '</b> anmelden. Details: <code>fire-tv/README.md</code> im Repo.</p></details>';
+  h += '<details open><summary>Foto-Karte einbinden</summary><p class="hilfe">In einem beliebigen Dashboard eine Karte <code>type: custom:bilderrahmen-card</code> hinzufügen – darüber lädt die Familie Fotos hoch. Seite einmal neu laden (Strg+F5), damit die neuen Karten geladen werden.</p></details>';
+  $('rest').innerHTML = h;
+}
+</script>
+</body>
+</html>

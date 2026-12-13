@@ -1,0 +1,41 @@
+# __INFO_NAME__: Kiosk nach Neustart starten
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1794693588295'
+alias: '__INFO_NAME__: Kiosk nach Neustart starten'
+description: Wenn der Fire-TV-Stick nach Neustart oder Stromausfall wieder erreichbar ist, wird Fully Kiosk per ADB gestartet (Fully startet auf Fire OS nicht zuverlässig von selbst). Nur wenn jemand zu Hause ist, damit der Fernseher nicht nachts/bei Abwesenheit angeht. Bestätigt vorher den Fire-OS-Hinweis „Fernbedienung nicht erkannt“ und startet Fully zweimal (nach dem Boot drängt sich der Fire-TV-Startbildschirm sonst wieder nach vorn).
+triggers:
+- entity_id: __INFO_FIRE_TV__
+  for:
+    seconds: 30
+  from: unavailable
+  trigger: state
+- event: start
+  trigger: homeassistant
+conditions:
+- above: 0
+  condition: numeric_state
+  entity_id: zone.home
+- condition: not
+  conditions:
+  - condition: state
+    entity_id: __INFO_FIRE_TV__
+    state:
+    - unavailable
+    - 'off'
+actions:
+- delay:
+    seconds: 20
+- action: androidtv.adb_command
+  data:
+    command: input keyevent 23; sleep 2; am start -n de.ozerov.fully/.MainActivity
+  target:
+    entity_id: __INFO_FIRE_TV__
+- delay:
+    seconds: 40
+- action: androidtv.adb_command
+  data:
+    command: am start -n de.ozerov.fully/.MainActivity
+  target:
+    entity_id: __INFO_FIRE_TV__
+mode: single

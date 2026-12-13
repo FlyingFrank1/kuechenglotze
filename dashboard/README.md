@@ -1,18 +1,18 @@
 # Dashboard-Vorlage
 
-`kuechen-glotze.yaml` ist eine Vorlage. Der Installer füllt sie aus – diese Seite beschreibt die Platzhalter für alle, die lieber von Hand installieren.
+`infodisplay.yaml` ist eine Vorlage. Der Installer füllt sie aus – diese Seite beschreibt die Platzhalter für alle, die lieber von Hand installieren.
 
 ## Platzhalter
 
 | Platzhalter | Inhalt |
 |---|---|
-| `__KG_KIOSK_BENUTZER__` | Liste der HA-Benutzernamen (klein geschrieben), für die der Kiosk-Modus gilt, z. B. `[kuechen tv]` |
-| `__KG_THEME__` | Name eines Themes für die Info-Ansicht – Zeile löschen, wenn du keins willst |
-| `__KG_EINKAUF__` | Einkaufsliste (`todo.…`) – ohne Liste das ganze Feld `einkauf` löschen |
-| `__KG_HEIZUNGEN_JINJA__` | Liste der Heizungen, z. B. `["climate.wohnzimmer", "climate.bad"]` |
-| `__KG_UPDATE_INFO__` / `__KG_UPDATE_BILD__` | Listen der Entitäten, bei deren Änderung die Karten neu zeichnen (`sun.sun` plus alles aus der Konfiguration unten) |
-| `__KG_KAMERA_KARTEN__` | Pro Drucker eine Karte aus `kamera-karte.yaml` – ohne Druck-Livebild die Zeile löschen |
-| `__KG_CONFIG__` | Konfigurations-Objekt (JavaScript), steht in drei Karten – überall dasselbe |
+| `__INFO_KIOSK_BENUTZER__` | Liste der HA-Benutzernamen (klein geschrieben), für die der Kiosk-Modus gilt, z. B. `[kiosk]` |
+| `__INFO_THEME__` | Name eines Themes für die Info-Ansicht – Zeile löschen, wenn du keins willst |
+| `__INFO_EINKAUF__` | Einkaufsliste (`todo.…`) – ohne Liste das ganze Feld `einkauf` löschen |
+| `__INFO_HEIZUNGEN_JINJA__` | Liste der Heizungen, z. B. `["climate.wohnzimmer", "climate.bad"]` |
+| `__INFO_UPDATE_INFO__` / `__INFO_UPDATE_BILD__` | Listen der Entitäten, bei deren Änderung die Karten neu zeichnen (`sun.sun` plus alles aus der Konfiguration unten) |
+| `__INFO_KAMERA_KARTEN__` | Pro Drucker eine Karte aus `kamera-karte.yaml` – ohne Druck-Livebild die Zeile löschen |
+| `__INFO_CONFIG__` | Konfigurations-Objekt (JavaScript), steht in drei Karten – überall dasselbe |
 
 ## Konfigurations-Objekt
 
@@ -26,7 +26,7 @@ Alles außer `wetter` ist optional (`null`, leerer Text oder leere Liste = wird 
   bus: { sensor: 'sensor.haltestelle', name: 'Der Schulbus', von: '06:30', bis: '07:30', nur_werktags: true, live: false },
   termine: { heute: 'sensor.termine_heute', morgen: 'sensor.termine_morgen', morgen_ab_stunde: 16,
              bereitschaft: 'Rufbereitschaft', bereitschaft_ende_stunde: 12 },
-  schule: { kinder: [{ name: 'Ben', sensor: 'sensor.kg_ausfaelle_ben' }], arbeiten: 'sensor.kg_arbeiten_morgen' },
+  schule: { kinder: [{ name: 'Ben', sensor: 'sensor.infodisplay_ausfaelle_ben' }], arbeiten: 'sensor.infodisplay_arbeiten_morgen' },
   geraete: [
     { name: 'Waschmaschine', icon: 'mdi:washing-machine', farbe: '#64b5f6',
       status: 'sensor.waschmaschine_status', aktiv: ['run', 'pause'],   // aktiv leer = alles außer off/idle/free/standby

@@ -1,12 +1,12 @@
-# Küchenglotze – NICHTLUSTIG-Cartoons (joscha.com) für den Bilderrahmen
-# Ablage: /config/packages/kuechenglotze_cartoons.yaml, danach HA neu starten.
+# Infodisplay – NICHTLUSTIG-Cartoons (joscha.com) für den Bilderrahmen
+# Ablage: /config/packages/infodisplay_cartoons.yaml, danach HA neu starten.
 # Holt 12 zufällige Cartoons, bringt sie auf 16:9 (Rand in der Cartoonfarbe) und ersetzt die vom Vortag.
 # Die Cartoons bleiben Eigentum von Joscha Sauer – nur für die private Anzeige zu Hause.
 shell_command:
-  kg_cartoons_holen: |-
+  infodisplay_cartoons_holen: |-
     set -e
     D=/media/bilderrahmen
-    T=/tmp/kg_cartoons
+    T=/tmp/infodisplay_cartoons
     rm -rf "$T"; mkdir -p "$T"
     curl -fsSL -m 30 -A "Mozilla/5.0" https://joscha.com/get_cartoons_list.php -o "$T/liste.json"
     python3 - "$T" "$D" 12 <<'PY'
@@ -42,4 +42,4 @@ shell_command:
     print(neu, 'Cartoons im Bilderrahmen')
     PY
     rm -rf "$T"
-  kg_cartoons_entfernen: "rm -f /media/bilderrahmen/cartoon_*"
+  infodisplay_cartoons_entfernen: "rm -f /media/bilderrahmen/cartoon_*"

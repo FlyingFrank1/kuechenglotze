@@ -1,9 +1,9 @@
-# Küchenglotze: Push-Meldungen als Eilmeldung
-# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
-# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# __INFO_NAME__: Push-Meldungen als Eilmeldung
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1794692500326'
-alias: 'Küchenglotze: Push-Meldungen als Eilmeldung'
-description: Spiegelt jede Push-Benachrichtigung an die Handys (notify.mobile_app_*) als Eilmeldung auf die Küchenglotze. Steuerbefehle (clear_notification, TTS, command_…) werden ignoriert. Gleiche Meldung an mehrere Handys wird nur einmal gezeigt; mehrere verschiedene Meldungen laufen nacheinander je 8 Sekunden.
+alias: '__INFO_NAME__: Push-Meldungen als Eilmeldung'
+description: Spiegelt jede Push-Benachrichtigung an die Handys (notify.mobile_app_*) als Eilmeldung auf das Display „__INFO_NAME__“. Steuerbefehle (clear_notification, TTS, command_…) werden ignoriert. Gleiche Meldung an mehrere Handys wird nur einmal gezeigt; mehrere verschiedene Meldungen laufen nacheinander je 8 Sekunden.
 triggers:
 - event_data:
     domain: notify
@@ -19,10 +19,10 @@ actions:
     p_titel: '{% set d = trigger.event.data.service_data %}{{ ((d.title | default('''')) | string | trim) or ((d.message | default('''')) | string | trim) }}'
 - if:
   - condition: template
-    value_template: '{{ p_titel[:100] == states(''input_text.kuchenglotze_meldung_titel'') and p_text[:255] == states(''input_text.kuchenglotze_meldung_text'') and (now() - states.input_text.kuchenglotze_meldung_titel.last_updated).total_seconds() < 20 }}'
+    value_template: '{{ p_titel[:100] == states(''input_text.__INFO_KUERZEL___meldung_titel'') and p_text[:255] == states(''input_text.__INFO_KUERZEL___meldung_text'') and (now() - states.input_text.__INFO_KUERZEL___meldung_titel.last_updated).total_seconds() < 20 }}'
   then:
   - stop: Gleiche Meldung lief gerade schon (z. B. an mehrere Handys geschickt).
-- action: script.kuechenglotze_meldung_anzeigen
+- action: script.__INFO_KUERZEL___meldung_anzeigen
   data:
     dauer:
       seconds: 8

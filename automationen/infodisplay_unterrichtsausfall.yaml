@@ -1,31 +1,31 @@
-# Untis: Ausfall → Eilmeldung + Push (eine Automation pro Kind)
-# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
-# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
-# __KG_KIND_HANDYS__ = Liste der Notify-Dienste ohne „notify.“, z. B. [mobile_app_handy_mama, mobile_app_handy_kind].
-id: kg_untis_ausfall___KG_KIND_SLUG__
-alias: 'Untis: Ausfall __KG_KIND_NAME__ → Eilmeldung + Push'
-description: 'Fällt bei __KG_KIND_NAME__ Unterricht aus, gibt es nach 60 s Sammelzeit eine Push mit allen Ausfällen des Tages. Betrifft der Ausfall heute oder morgen, kommt zusätzlich eine Eilmeldung auf der Küchenglotze. Mehrere Ausfall-Meldungen hintereinander werden zu einer zusammengefasst (mode: restart).'
+# Unterrichtsausfall → Eilmeldung + Push (eine Automation pro Kind und Display)
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# __INFO_KIND_HANDYS__ = Liste der Notify-Dienste ohne „notify.“, z. B. [mobile_app_handy_mama, mobile_app_handy_kind] – [] = keine Push.
+id: __INFO_KUERZEL___unterrichtsausfall___INFO_KIND_SLUG__
+alias: '__INFO_NAME__: Unterrichtsausfall __INFO_KIND_NAME__'
+description: 'Fällt bei __INFO_KIND_NAME__ Unterricht aus, gibt es nach 60 s Sammelzeit eine Push mit allen Ausfällen des Tages (an die gewählten Handys; bei mehreren Displays nur bei einem eintragen, sonst kommt die Push doppelt). Betrifft der Ausfall heute oder morgen, kommt zusätzlich eine Eilmeldung auf dem Display „__INFO_NAME__“. Mehrere Ausfall-Meldungen hintereinander werden zu einer zusammengefasst (mode: restart).'
 triggers:
 - options:
     event_type:
     - cancelled
   target:
-    entity_id: __KG_KIND_EVENT__
+    entity_id: __INFO_KIND_EVENT__
   trigger: event.received
 conditions: []
 actions:
 - delay:
     seconds: 60
 - variables:
-    datum: '{% set nl = state_attr(''__KG_KIND_EVENT__'', ''new_lesson'') %}{{ as_local(as_datetime(nl.start)).date().isoformat() if nl and nl.start else now().date().isoformat() }}'
-    kind: __KG_KIND_NAME__
+    datum: '{% set nl = state_attr(''__INFO_KIND_EVENT__'', ''new_lesson'') %}{{ as_local(as_datetime(nl.start)).date().isoformat() if nl and nl.start else now().date().isoformat() }}'
+    kind: __INFO_KIND_NAME__
 - action: webuntis.get_timetable
   continue_on_error: true
   data:
     apply_filter: true
     compact_result: true
     compact_tolerance_minutes: 10
-    device_id: __KG_KIND_UNTIS_GERAET__
+    device_id: __INFO_KIND_UNTIS_GERAET__
     end: '{{ datum }}'
     show_cancelled: true
     start: '{{ datum }}'
@@ -39,21 +39,21 @@ actions:
     text: '{{ tagtext }}: {{ zeilen | join('', '') }}'
     titel: '🚫 {{ kind }}: Unterricht fällt aus'
 - repeat:
-    for_each: __KG_KIND_HANDYS__
+    for_each: __INFO_KIND_HANDYS__
     sequence:
     - action: notify.{{ repeat.item }}
       continue_on_error: true
       data:
         data:
           notification_icon: mdi:school-outline
-          tag: untis_ausfall___KG_KIND_SLUG___{{ datum }}
+          tag: untis_ausfall___INFO_KIND_SLUG___{{ datum }}
         message: '{{ text }}'
         title: '{{ titel }}'
 - if:
   - condition: template
     value_template: '{{ tagtext in [''Heute'', ''Morgen''] }}'
   then:
-  - action: script.kuechenglotze_meldung_anzeigen
+  - action: script.__INFO_KUERZEL___meldung_anzeigen
     data:
       dauer:
         seconds: 60

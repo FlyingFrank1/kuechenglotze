@@ -1,8 +1,8 @@
-# Küchenglotze: Aus
-# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
-# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# __INFO_NAME__: Aus
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1794673302012'
-alias: 'Küchenglotze: Aus'
+alias: '__INFO_NAME__: Aus'
 description: Schaltet den Fernseher direkt über seine eigene Integration aus (viele Sticks schicken kein CEC-Standby) und legt den Fire TV schlafen, wenn 10 Minuten niemand zu Hause ist.
 triggers:
 - below: 1
@@ -15,11 +15,11 @@ conditions: []
 actions:
 - action: media_player.turn_off
   target:
-    entity_id: __KG_TV__
+    entity_id: __INFO_TV__
   continue_on_error: true
   note: Fernseher selbst (z. B. Samsung-TV-Integration, Netzwerk-Befehl).
-  kg_wenn: TV
+  info_wenn: TV
 - action: media_player.turn_off
   target:
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
 mode: single

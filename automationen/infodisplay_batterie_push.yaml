@@ -1,9 +1,9 @@
 # Batterie: Warnung per Push
-# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
-# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1795382701219'
 alias: 'Batterie: Warnung per Push'
-description: Push an dein Handy, sobald ein Heizungsthermostat eine schwache Batterie meldet oder sich seit 2 Std. nicht meldet (sensor.batterie_probleme). Erinnerung täglich 18 Uhr, bis am Handy bestätigt oder alles wieder ok ist. Bestätigung stoppt auch die Eilmeldungen auf der Küchenglotze.
+description: Push an dein Handy, sobald ein Heizungsthermostat eine schwache Batterie meldet oder sich seit 2 Std. nicht meldet (sensor.batterie_probleme). Erinnerung täglich 18 Uhr, bis am Handy bestätigt oder alles wieder ok ist. Bestätigung stoppt auch die Eilmeldungen auf dem Display „__INFO_NAME__“.
 triggers:
 - entity_id: sensor.batterie_probleme
   id: neu
@@ -39,7 +39,7 @@ actions:
         entity_id: input_boolean.batterie_warnung_bestatigt
     - action: script.turn_on
       target:
-        entity_id: script.batterie_push_senden
+        entity_id: script.infodisplay_batterie_push_senden
   - conditions:
     - condition: trigger
       id: abend
@@ -57,7 +57,7 @@ actions:
     sequence:
     - action: script.turn_on
       target:
-        entity_id: script.batterie_push_senden
+        entity_id: script.infodisplay_batterie_push_senden
   - conditions:
     - condition: trigger
       id: alles_ok
@@ -65,7 +65,7 @@ actions:
     - action: input_boolean.turn_off
       target:
         entity_id: input_boolean.batterie_warnung_bestatigt
-    - action: notify.__KG_HANDY__
+    - action: notify.__INFO_HANDY__
       continue_on_error: true
       data:
         data:
@@ -78,7 +78,7 @@ actions:
     - action: input_boolean.turn_on
       target:
         entity_id: input_boolean.batterie_warnung_bestatigt
-    - action: notify.__KG_HANDY__
+    - action: notify.__INFO_HANDY__
       continue_on_error: true
       data:
         data:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Küchenglotze – Installer</title>
+<title>Infodisplay – Installer</title>
 <style>
   :root {
     --bg: #f4f1ea; --karte: #ffffff; --text: #22211f; --leise: #6b675f; --linie: #ddd7cb;
@@ -65,8 +65,8 @@
 </head>
 <body>
 <header>
-  <div class="marke"><div class="tv"><i></i></div><h1>Küchenglotze – Installer</h1></div>
-  <p>Richtet Infodisplay, Bilderrahmen und Eilmeldungen in deinem Home Assistant ein. Es wird nichts überschrieben, was es schon gibt – außer du willst das ausdrücklich.</p>
+  <div class="marke"><div class="tv"><i></i></div><h1>Infodisplay – Installer</h1></div>
+  <p>Macht aus jedem Fernseher oder Monitor mit Fire TV ein Infodisplay mit Bilderrahmen und Eilmeldungen. Mehrere Displays? Installer einfach einmal pro Display ausführen. Es wird nichts überschrieben, was es schon gibt – außer du willst das ausdrücklich.</p>
   <div class="schritte" id="schritte"><span data-s="1" class="an">1 · Verbinden</span><span data-s="2">2 · Einstellungen</span><span data-s="3">3 · Vorschau</span><span data-s="4">4 · Installieren</span><span data-s="5">5 · Restliche Schritte</span></div>
 </header>
 <main>
@@ -89,6 +89,9 @@
     <h2>Grundlagen</h2>
     <p class="hilfe">Ohne diese Angaben geht es nicht.</p>
     <div class="raster">
+      <label class="feld"><b>Name des Displays</b><input type="text" id="anzeige_name" value="Infodisplay"><span>z. B. „Küche“, „Flur-TV“ – erscheint in Automationen und Meldungen</span></label>
+      <label class="feld"><b>Kürzel für Entitäts-IDs</b><input type="text" id="kuerzel" readonly><span>ergibt sich aus dem Namen</span></label>
+      <label class="feld"><b>Adresse des Dashboards</b><input type="text" id="dashboard_url"><span>Muss einen Bindestrich enthalten</span></label>
       <label class="feld"><b>Fire-TV-Stick (ADB)</b><select id="fire_tv"></select><span>Integration „Android Debug Bridge“</span></label>
       <label class="feld"><b>Fernseher (optional)</b><select id="tv" data-leer="– keiner –"></select><span>Zum direkten Ausschalten, falls CEC nicht klappt</span></label>
       <label class="feld"><b>Adresse, unter der der Stick HA erreicht</b><input type="text" id="ha_url_lan" placeholder="http://192.168.1.10:8123"></label>
@@ -244,7 +247,7 @@ const VORLAGEN = /*__VORLAGEN__*/null;
 // ---------- Hilfsfunktionen ----------
 const $ = id => document.getElementById(id);
 const sicher = (f, d) => { try { return f(); } catch (e) { return d; } };
-const slug = s => String(s || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+const slug = s => String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 const zeige = n => {
   ['s1', 's2', 's3', 's4', 's5'].forEach((id, i) => { if (i + 1 > 1) $(id).classList.toggle('versteckt', i + 1 !== n && !(n === 2 && id === 's1')); });
   if (n >= 3) $('s1').classList.add('versteckt'); else $('s1').classList.remove('versteckt');
@@ -382,7 +385,7 @@ function formularFuellen() {
   if (!$('kiosk_benutzer').selectedOptions.length) [...$('kiosk_benutzer').options].forEach(o => { if (/kiosk|glotze|tv|display|küche|kueche/i.test(o.value)) o.selected = true; });
   [...$('personen').options].forEach(o => o.selected = true);
   batterieTreffer();
-  const gespeichert = sicher(() => JSON.parse(localStorage.getItem('kuechenglotze_installer')), null);
+  const gespeichert = sicher(() => JSON.parse(localStorage.getItem('infodisplay_installer')), null);
   if (gespeichert) einstellungenSetzen(gespeichert);
 }
 document.querySelectorAll('.modul .schalter').forEach(cb => {
@@ -391,6 +394,15 @@ document.querySelectorAll('.modul .schalter').forEach(cb => {
   cb.addEventListener('change', f); f();
 });
 $('batterie_muster').addEventListener('input', () => batterieTreffer());
+let urlVonHand = false;
+const nameAktualisieren = () => {
+  const k = slug($('anzeige_name').value) || 'infodisplay';
+  $('kuerzel').value = k;
+  if (!urlVonHand) { let u = k.replace(/_/g, '-'); if (!u.includes('-')) u = (u === 'infodisplay' ? 'infodisplay-tv' : 'infodisplay-' + u); $('dashboard_url').value = u; }
+};
+$('anzeige_name').addEventListener('input', nameAktualisieren);
+$('dashboard_url').addEventListener('input', () => { urlVonHand = true; });
+nameAktualisieren();
 function batterieTreffer() {
   let re; try { re = new RegExp($('batterie_muster').value); } catch (e) { $('batterie_treffer').textContent = 'Muster ungültig'; return; }
   const t = HA.states.filter(s => s.entity_id.startsWith('binary_sensor.') && re.test(s.entity_id));
@@ -409,7 +421,7 @@ const LISTEN = {
     ['druckt', 'Zustand(e) beim Drucken (Komma-getrennt)', 'text', 'printing'], ['rest', 'Restzeit-Sensor', 'ent:sensor'], ['rest_einheit', 'Einheit der Restzeit', 'wahl:min=Minuten,s=Sekunden']] },
   kinder: { ziel: 'kinder_liste', felder: [
     ['name', 'Name', 'text', ''], ['geraet', 'WebUntis-Eintrag', 'untis'], ['event', 'Stundenänderungs-Event', 'ent:event'],
-    ['handys', 'Push an (Mehrfachauswahl)', 'notify'], ['pruefungen', 'Prüfungskalender (optional)', 'ent:calendar']] }
+    ['handys', 'Push an (leer = keine Push; bei mehreren Displays nur bei einem wählen)', 'notify'], ['pruefungen', 'Prüfungskalender (optional)', 'ent:calendar']] }
 };
 function listenEintrag(art, werte = {}) {
   const def = LISTEN[art];
@@ -452,7 +464,7 @@ const listeLesen = art => [...$(LISTEN[art].ziel).querySelectorAll('.liste-eintr
   return o;
 });
 
-const FELDER = ['fire_tv', 'tv', 'ha_url_lan', 'wetter', 'handy', 'theme', 'personen', 'kiosk_benutzer', 'abfall', 'einkauf', 'heizungen', 'zone_anfahrt', 'zone_neu',
+const FELDER = ['anzeige_name', 'dashboard_url', 'fire_tv', 'tv', 'ha_url_lan', 'wetter', 'handy', 'theme', 'personen', 'kiosk_benutzer', 'abfall', 'einkauf', 'heizungen', 'zone_anfahrt', 'zone_neu',
   'kaffee', 'kaffee_name', 'personen_meldung', 'eauto_laedt', 'eauto_name', 'eauto_text', 'batterie_muster', 'kalender', 'morgen_ab', 'bereitschaft', 'bereitschaft_ende',
   'bus_sensor', 'bus_name', 'bus_von', 'bus_bis', 'bus_werktags', 'bus_live', 'ueberschreiben'];
 function einstellungenLesen() {
@@ -464,13 +476,15 @@ function einstellungenLesen() {
 }
 function einstellungenSetzen(e) {
   Object.entries(e.felder || {}).forEach(([f, w]) => { if ($(f)) setzeWert($(f), w); });
+  if (e.felder && e.felder.dashboard_url) urlVonHand = true;
+  nameAktualisieren();
   document.querySelectorAll('.modul').forEach(m => { if (e.module && m.dataset.modul in e.module) { const cb = m.querySelector('.schalter'); cb.checked = e.module[m.dataset.modul]; cb.dispatchEvent(new Event('change')); } });
   Object.keys(LISTEN).forEach(a => { $(LISTEN[a].ziel).innerHTML = ''; (e.listen && e.listen[a] || []).forEach(w => listenEintrag(a, w)); });
   batterieTreffer();
 }
 $('einst_speichern').onclick = () => {
   const b = new Blob([JSON.stringify(einstellungenLesen(), null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'kuechenglotze-einstellungen.json'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'infodisplay-einstellungen-' + $('kuerzel').value + '.json'; a.click();
 };
 $('einst_laden').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; einstellungenSetzen(JSON.parse(await f.text())); $('formular_status').textContent = 'Einstellungen geladen.'; };
 
@@ -478,6 +492,9 @@ $('einst_laden').onchange = async ev => { const f = ev.target.files[0]; if (!f) 
 function werteBauen(e) {
   const F = e.felder, M = e.module, L = e.listen;
   const fehler = [];
+  const NAME = (F.anzeige_name || '').trim(), KUERZEL = slug(NAME);
+  if (!KUERZEL) fehler.push('Name des Displays fehlt');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)+$/.test(F.dashboard_url)) fehler.push('Adresse des Dashboards: nur Kleinbuchstaben, Ziffern und Bindestriche, mindestens ein Bindestrich');
   if (!F.fire_tv) fehler.push('Fire-TV-Stick fehlt');
   if (!F.wetter) fehler.push('Wetter fehlt');
   if (!F.handy) fehler.push('Handy für Hinweise fehlt');
@@ -497,7 +514,7 @@ function werteBauen(e) {
 
   const zone = M.anfahrt ? (F.zone_neu ? 'zone.fast_zuhause' : F.zone_anfahrt) : '';
   const termine = M.termine ? { heute: 'sensor.termine_heute', morgen: 'sensor.termine_morgen', bereitschaft: F.bereitschaft || '', bereitschaft_ende_stunde: Number(F.bereitschaft_ende) || 12, morgen_ab_stunde: Number(F.morgen_ab) } : null;
-  const schule = kinder.length ? { kinder: kinder.map(k => ({ name: k.name, sensor: 'sensor.kg_ausfaelle_' + k.slug })), arbeiten: kinder.some(k => k.pruefungen) ? 'sensor.kg_arbeiten_morgen' : '' } : null;
+  const schule = kinder.length ? { kinder: kinder.map(k => ({ name: k.name, sensor: 'sensor.infodisplay_ausfaelle_' + k.slug })), arbeiten: kinder.some(k => k.pruefungen) ? 'sensor.infodisplay_arbeiten_morgen' : '' } : null;
   const cfg = {
     wetter: F.wetter, abfall: F.abfall || '', einkauf: F.einkauf || '',
     bus: M.bus ? { sensor: F.bus_sensor, name: F.bus_name, von: F.bus_von, bis: F.bus_bis, nur_werktags: F.bus_werktags, live: F.bus_live } : null,
@@ -507,6 +524,7 @@ function werteBauen(e) {
   const einzig = a => [...new Set(a.filter(Boolean))];
   const geraeteEnt = geraete.flatMap(g => [g.status, g.fortschritt, g.rest, g.endzeit, g.laufzeit]);
   const V = {
+    NAME, KUERZEL, DASHBOARD_URL: F.dashboard_url,
     FIRE_TV: F.fire_tv, TV: F.tv || null, HA_URL: F.ha_url_lan.replace(/\/+$/, ''), HANDY: F.handy, PERSONEN: F.personen, ZONE_ANFAHRT: zone || null,
     KIOSK_BENUTZER: F.kiosk_benutzer, EINKAUF: F.einkauf || null, THEME: F.theme || null,
     HEIZUNGEN_JINJA: JSON.stringify(F.heizungen),
@@ -520,11 +538,11 @@ function werteBauen(e) {
     UPDATE_BILD: einzig(['sun.sun', cfg.wetter, cfg.abfall, cfg.einkauf, ...geraeteEnt, termine && termine.heute, termine && termine.morgen, cfg.bus && cfg.bus.sensor, ...(schule ? schule.kinder.map(k => k.sensor) : []), schule && schule.arbeiten])
   };
   const flags = { ZONE_ANFAHRT: !!zone, TV: !!F.tv, KAFFEE: !!V.KAFFEE, PERSONEN_MELDUNG: !!V.PERSONEN_MELDUNG, EAUTO_LAEDT: !!V.EAUTO_LAEDT };
-  return { V, flags, cfg, kinder, drucker, M, F, fehler };
+  return { V, flags, cfg, kinder, drucker, M, F, fehler, NAME, KUERZEL };
 }
 
 function ersetzen(obj, V, flags) {
-  const ganz = /^__KG_([A-Z0-9]+(?:_[A-Z0-9]+)*)__$/;
+  const ganz = /^__INFO_([A-Z0-9]+(?:_[A-Z0-9]+)*)__$/;
   const weg = Symbol('weg');
   const lauf = o => {
     if (Array.isArray(o)) {
@@ -533,74 +551,75 @@ function ersetzen(obj, V, flags) {
       return out;
     }
     if (o && typeof o === 'object') {
-      if ('kg_wenn' in o && !flags[o.kg_wenn]) return weg;
+      if ('info_wenn' in o && !flags[o.info_wenn]) return weg;
       const out = {};
-      Object.entries(o).forEach(([k, v]) => { if (k === 'kg_wenn') return; const r = lauf(v); if (r === weg || r === null || r === undefined) return; out[k] = r; });
+      Object.entries(o).forEach(([k, v]) => { if (k === 'info_wenn') return; const r = lauf(v); if (r === weg || r === null || r === undefined) return; out[k] = r; });
       return out;
     }
     if (typeof o === 'string') {
       const m = o.match(ganz);
       if (m && m[1] in V) { const w = V[m[1]]; return w === null || w === undefined || w === '' ? weg : w; }
-      return o.replace(/__KG_([A-Z0-9]+(?:_[A-Z0-9]+)*)__/g, (all, k) => k in V ? (typeof V[k] === 'string' ? V[k] : JSON.stringify(V[k])) : all);
+      return o.replace(/__INFO_([A-Z0-9]+(?:_[A-Z0-9]+)*)__/g, (all, k) => k in V ? (typeof V[k] === 'string' ? V[k] : JSON.stringify(V[k])) : all);
     }
     return o;
   };
   return lauf(obj);
 }
-const textErsetzen = (t, V) => t.replace(/__KG_([A-Z0-9]+(?:_[A-Z0-9]+)*)__/g, (all, k) => k in V ? (typeof V[k] === 'string' ? V[k] : JSON.stringify(V[k])) : all);
-const restPlatzhalter = o => { const s = typeof o === 'string' ? o : JSON.stringify(o); const m = s.match(/__KG_[A-Z0-9]+(?:_[A-Z0-9]+)*__/g); return m ? [...new Set(m)] : []; };
+const textErsetzen = (t, V) => t.replace(/__INFO_([A-Z0-9]+(?:_[A-Z0-9]+)*)__/g, (all, k) => k in V ? (typeof V[k] === 'string' ? V[k] : JSON.stringify(V[k])) : all);
+const restPlatzhalter = o => { const s = typeof o === 'string' ? o : JSON.stringify(o); const m = s.match(/__INFO_[A-Z0-9]+(?:_[A-Z0-9]+)*__/g); return m ? [...new Set(m)] : []; };
 
 function planBauen(e) {
   const W = werteBauen(e);
   if (W.fehler.length) return W;
-  const { V, flags, M, kinder, drucker } = W;
+  const { V, flags, M, kinder, drucker, NAME, KUERZEL } = W;
   const P = [];
   const helfer = (typ, daten, entity) => P.push({ art: 'Helfer', typ, daten, entity, name: daten.name });
-  helfer('input_text', { name: 'Küchenglotze Meldung Titel', max: 100 }, 'input_text.kuchenglotze_meldung_titel');
-  helfer('input_text', { name: 'Küchenglotze Meldung Text', max: 255 }, 'input_text.kuchenglotze_meldung_text');
-  helfer('input_text', { name: 'Küchenglotze Meldung Icon', max: 100 }, 'input_text.kuchenglotze_meldung_icon');
-  helfer('timer', { name: 'Küchenglotze Meldung', duration: '00:00:08' }, 'timer.kuchenglotze_meldung');
-  if (M.drucker) helfer('input_text', { name: 'Küchenglotze Live-Kamera', max: 100, initial: 'aus' }, 'input_text.kuchenglotze_live_kamera');
-  if (M.cartoons) helfer('input_boolean', { name: 'Küchenglotze Cartoons', icon: 'mdi:emoticon-lol-outline' }, 'input_boolean.kuchenglotze_cartoons');
+  helfer('input_text', { name: NAME + ' Meldung Titel', max: 100 }, 'input_text.' + KUERZEL + '_meldung_titel');
+  helfer('input_text', { name: NAME + ' Meldung Text', max: 255 }, 'input_text.' + KUERZEL + '_meldung_text');
+  helfer('input_text', { name: NAME + ' Meldung Icon', max: 100 }, 'input_text.' + KUERZEL + '_meldung_icon');
+  helfer('timer', { name: NAME + ' Meldung', duration: '00:00:08' }, 'timer.' + KUERZEL + '_meldung');
+  if (M.drucker) helfer('input_text', { name: NAME + ' Live-Kamera', max: 100, initial: 'aus' }, 'input_text.' + KUERZEL + '_live_kamera');
+  if (M.cartoons) helfer('input_boolean', { name: 'Infodisplay Cartoons', icon: 'mdi:emoticon-lol-outline' }, 'input_boolean.infodisplay_cartoons');
   if (M.batterie) {
     helfer('input_boolean', { name: 'Batterie-Warnung bestätigt', icon: 'mdi:battery-check' }, 'input_boolean.batterie_warnung_bestatigt');
     P.push({ art: 'Template-Sensor', name: 'Batterie-Probleme', entity: 'sensor.batterie_probleme', state: textErsetzen(VORLAGEN.texte['helfer/batterie-probleme.jinja'], V).trim() });
   }
   if (M.anfahrt && e.felder.zone_neu) P.push({ art: 'Zone', name: 'Fast zuhause', entity: 'zone.fast_zuhause' });
 
-  const skript = (datei, key) => P.push({ art: 'Skript', key, name: VORLAGEN.yaml[datei].alias, entity: 'script.' + key, config: ersetzen(VORLAGEN.yaml[datei], V, flags) });
-  skript('skripte/kuechenglotze_meldung_anzeigen.yaml', 'kuechenglotze_meldung_anzeigen');
-  if (M.batterie) skript('skripte/batterie_push_senden.yaml', 'batterie_push_senden');
+  const skript = (datei, key) => P.push({ art: 'Skript', key, name: ersetzen(VORLAGEN.yaml[datei], V, flags).alias, entity: 'script.' + key, config: ersetzen(VORLAGEN.yaml[datei], V, flags) });
+  skript('skripte/infodisplay_meldung_anzeigen.yaml', KUERZEL + '_meldung_anzeigen');
+  if (M.batterie) skript('skripte/infodisplay_batterie_push_senden.yaml', 'infodisplay_batterie_push_senden');
 
   const aut = (datei, id, extraV = {}) => {
     const c = ersetzen(VORLAGEN.yaml[datei], Object.assign({}, V, extraV), flags);
     c.id = id;
     P.push({ art: 'Automation', id, name: c.alias, config: c });
   };
-  aut('automationen/kuchenglotze_an_kiosk.yaml', 'kuechenglotze_an_kiosk');
-  aut('automationen/kuchenglotze_aus.yaml', 'kuechenglotze_aus');
-  aut('automationen/kuchenglotze_zuruck_zum_kiosk.yaml', 'kuechenglotze_zurueck_zum_kiosk');
-  aut('automationen/kuchenglotze_kiosk_nach_neustart_starten.yaml', 'kuechenglotze_kiosk_nach_neustart');
-  aut('automationen/kuchenglotze_fire_tv_nicht_erreichbar_push.yaml', 'kuechenglotze_fire_tv_nicht_erreichbar');
-  aut('automationen/kuchenglotze_push_meldungen_als_eilmeldung.yaml', 'kuechenglotze_push_als_eilmeldung');
-  if (M.meldungen && (flags.KAFFEE || flags.PERSONEN_MELDUNG || flags.EAUTO_LAEDT)) aut('automationen/kuchenglotze_meldungen.yaml', 'kuechenglotze_meldungen');
-  if (M.batterie) { aut('automationen/batterie_warnung_per_push.yaml', 'kuechenglotze_batterie_push'); aut('automationen/batterie_eilmeldung_kuchenglotze.yaml', 'kuechenglotze_batterie_eilmeldung'); }
-  if (M.cartoons) aut('automationen/kuchenglotze_cartoons.yaml', 'kuechenglotze_cartoons');
-  drucker.forEach(d => aut('automationen/kuchenglotze_druck_livebild.yaml', 'kuechenglotze_druck_livebild_' + d.key, {
+  const K = KUERZEL + '_';
+  aut('automationen/infodisplay_an_kiosk.yaml', K + 'an_kiosk');
+  aut('automationen/infodisplay_aus.yaml', K + 'aus');
+  aut('automationen/infodisplay_zurueck_zum_kiosk.yaml', K + 'zurueck_zum_kiosk');
+  aut('automationen/infodisplay_kiosk_nach_neustart.yaml', K + 'kiosk_nach_neustart');
+  aut('automationen/infodisplay_fire_tv_nicht_erreichbar.yaml', K + 'fire_tv_nicht_erreichbar');
+  aut('automationen/infodisplay_push_als_eilmeldung.yaml', K + 'push_als_eilmeldung');
+  if (M.meldungen && (flags.KAFFEE || flags.PERSONEN_MELDUNG || flags.EAUTO_LAEDT)) aut('automationen/infodisplay_meldungen.yaml', K + 'meldungen');
+  if (M.batterie) { aut('automationen/infodisplay_batterie_push.yaml', 'infodisplay_batterie_push'); aut('automationen/infodisplay_batterie_eilmeldung.yaml', K + 'batterie_eilmeldung'); }
+  if (M.cartoons) aut('automationen/infodisplay_cartoons.yaml', 'infodisplay_cartoons');
+  drucker.forEach(d => aut('automationen/infodisplay_druck_livebild.yaml', K + 'druck_livebild_' + d.key, {
     DRUCKER_KEY: d.key, DRUCKER_NAME: d.name, DRUCKER_REST: d.rest, DRUCKER_STATUS: d.status, DRUCKER_DRUCKT: d.druckt.length ? d.druckt : ['printing'],
     DRUCKER_SCHWELLE: d.rest_einheit === 's' ? 121 : 2.01 }));
-  kinder.forEach(k => aut('automationen/untis_ausfall_kind.yaml', 'kuechenglotze_untis_ausfall_' + k.slug, {
-    KIND_NAME: k.name, KIND_SLUG: k.slug, KIND_EVENT: k.event, KIND_UNTIS_GERAET: k.geraet, KIND_HANDYS: k.handys.length ? k.handys : [V.HANDY] }));
+  kinder.forEach(k => aut('automationen/infodisplay_unterrichtsausfall.yaml', K + 'unterrichtsausfall_' + k.slug, {
+    KIND_NAME: k.name, KIND_SLUG: k.slug, KIND_EVENT: k.event, KIND_UNTIS_GERAET: k.geraet, KIND_HANDYS: k.handys }));
 
   // Dashboard
   const karten = drucker.map(d => ersetzen(VORLAGEN.yaml['dashboard/kamera-karte.yaml'], Object.assign({}, V, { DRUCKER_KEY: d.key, DRUCKER_KAMERA: d.kamera }), flags));
-  const dash = ersetzen(VORLAGEN.yaml['dashboard/kuechen-glotze.yaml'], Object.assign({}, V, { KAMERA_KARTEN: { __spread: true, werte: karten } }), flags);
+  const dash = ersetzen(VORLAGEN.yaml['dashboard/infodisplay.yaml'], Object.assign({}, V, { KAMERA_KARTEN: { __spread: true, werte: karten } }), flags);
   sicher(() => { if (!V.EINKAUF) delete dash.views[0].cards[0].custom_fields.einkauf; });
-  P.push({ art: 'Dashboard', name: 'Küchenglotze (/kuechen-glotze)', url_path: 'kuechen-glotze', config: dash });
+  P.push({ art: 'Dashboard', name: NAME + ' (/' + V.DASHBOARD_URL + ')', url_path: V.DASHBOARD_URL, titel: NAME, config: dash });
 
   // Karten
-  P.push({ art: 'Karte', name: 'bilderrahmen-card', marker: 'Bilderrahmen-Karte für die Küchenglotze', js: textErsetzen(VORLAGEN.texte['karten/bilderrahmen-card.js'], V) });
-  P.push({ art: 'Karte', name: 'kg-uhr-card', marker: 'kg-uhr-card – schlichte Uhr', js: VORLAGEN.texte['karten/kg-uhr-card.js'] });
+  P.push({ art: 'Karte', name: 'bilderrahmen-card', marker: 'Bilderrahmen-Karte fürs Infodisplay', js: textErsetzen(VORLAGEN.texte['karten/bilderrahmen-card.js'], V) });
+  P.push({ art: 'Karte', name: 'infodisplay-uhr-card', marker: 'infodisplay-uhr-card – schlichte Uhr', js: VORLAGEN.texte['karten/infodisplay-uhr-card.js'] });
 
   // Platzhalter-Kontrolle
   const rest = restPlatzhalter(P.map(p => p.config || p.js || p.state || ''));
@@ -623,7 +642,7 @@ async function vorhanden(p) {
 }
 $('zur_vorschau').onclick = async () => {
   const e = einstellungenLesen();
-  sicher(() => localStorage.setItem('kuechenglotze_installer', JSON.stringify(e)));
+  sicher(() => localStorage.setItem('infodisplay_installer', JSON.stringify(e)));
   const W = planBauen(e);
   const st = $('formular_status');
   if (W.fehler.length) { st.className = 'status fehler'; st.innerHTML = W.fehler.map(f => '• ' + f).join('<br>'); return; }
@@ -661,7 +680,7 @@ $('installieren').onclick = async () => {
       else if (p.art === 'Skript') await rest('POST', '/api/config/script/config/' + p.key, p.config);
       else if (p.art === 'Automation') await rest('POST', '/api/config/automation/config/' + encodeURIComponent(p.id), p.config);
       else if (p.art === 'Dashboard') {
-        if (!p.da) await ws({ type: 'lovelace/dashboards/create', url_path: p.url_path, title: 'Küchenglotze', icon: 'mdi:television', show_in_sidebar: false, require_admin: false });
+        if (!p.da) await ws({ type: 'lovelace/dashboards/create', url_path: p.url_path, title: p.titel, icon: 'mdi:television', show_in_sidebar: false, require_admin: false });
         await ws({ type: 'lovelace/config/save', url_path: p.url_path, config: p.config });
       }
       else if (p.art === 'Karte') await ws({ type: 'lovelace/resources/create', res_type: 'module', url: 'data:text/javascript;charset=utf-8;base64,' + btoa(unescape(encodeURIComponent(p.js))) });
@@ -682,7 +701,7 @@ function kopierBlock(titel, hilfe, text, datei) {
     (datei ? '<button onclick="const a=document.createElement(\'a\');a.href=URL.createObjectURL(new Blob([document.getElementById(\'' + id + '\').value]));a.download=\'' + datei + '\';a.click()">Als ' + datei + ' speichern</button>' : '') + '</div></details>';
 }
 function schulePaket(W) {
-  const t = VORLAGEN.texte['pakete/kuechenglotze_schule.yaml'];
+  const t = VORLAGEN.texte['pakete/infodisplay_schule.yaml'];
   const kopf = t.split('# --- KIND-ANFANG ---')[0];
   const kind = t.split('# --- KIND-ANFANG ---')[1].split('# --- KIND-ENDE ---')[0];
   const arb = t.split('# --- ARBEITEN-ANFANG ---')[1].split('# --- ARBEITEN-ENDE ---')[0];
@@ -697,14 +716,14 @@ function restSchritteBauen() {
   h += kopierBlock('Node-RED: Foto-Verwaltung importieren', 'Node-RED öffnen → Menü → Importieren → einfügen → im Knoten „Bilderrahmen Webhook“ deinen HA-Server wählen → Deploy. Die Webhook-ID ist schon eingetragen und passt zur Foto-Karte. <b>Halte sie geheim</b> – wer sie kennt, kann Fotos hochladen und löschen.',
     textErsetzen(VORLAGEN.texte['node-red/bilderrahmen-flow.json'], V), 'bilderrahmen-flow.json');
   const pakete = [];
-  if (W.M.termine) pakete.push(['kuechenglotze_termine.yaml', textErsetzen(VORLAGEN.texte['pakete/kuechenglotze_termine.yaml'], V)]);
-  if (W.kinder.length) pakete.push(['kuechenglotze_schule.yaml', schulePaket(W)]);
-  if (W.M.cartoons) pakete.push(['kuechenglotze_cartoons.yaml', VORLAGEN.texte['pakete/kuechenglotze_cartoons.yaml']]);
+  if (W.M.termine) pakete.push(['infodisplay_termine.yaml', textErsetzen(VORLAGEN.texte['pakete/infodisplay_termine.yaml'], V)]);
+  if (W.kinder.length) pakete.push(['infodisplay_schule.yaml', schulePaket(W)]);
+  if (W.M.cartoons) pakete.push(['infodisplay_cartoons.yaml', VORLAGEN.texte['pakete/infodisplay_cartoons.yaml']]);
   if (pakete.length) {
     h += '<p class="hilfe" style="margin-top:16px"><b>YAML-Pakete:</b> Lege die Dateien unter <code>/config/packages/</code> ab (z. B. mit dem File editor). In der <code>configuration.yaml</code> muss stehen:<br><code>homeassistant:<br>&nbsp;&nbsp;packages: !include_dir_named packages</code><br>Danach HA neu starten (beim ersten Mal) bzw. Entwicklerwerkzeuge → YAML → „Template-Entitäten“ neu laden.</p>';
     pakete.forEach(([d, t]) => { h += kopierBlock('Paket ' + d, 'Datei <code>/config/packages/' + d + '</code>', t, d); });
   }
-  h += '<details open><summary>Fire TV einrichten</summary><p class="hilfe">Fully Kiosk Browser auf den Stick, Start-URL <code>' + V.HA_URL + '/kuechen-glotze/info</code>, mit dem Benutzer <b>' + W.F.kiosk_benutzer.join(', ') + '</b> anmelden. Details: <code>fire-tv/README.md</code> im Repo.</p></details>';
+  h += '<details open><summary>Fire TV einrichten</summary><p class="hilfe">Fully Kiosk Browser auf den Stick, Start-URL <code>' + V.HA_URL + '/' + V.DASHBOARD_URL + '/info</code>, mit dem Benutzer <b>' + W.F.kiosk_benutzer.join(', ') + '</b> anmelden. Details: <code>fire-tv/README.md</code> im Repo.</p></details>';
   h += '<details open><summary>Foto-Karte einbinden</summary><p class="hilfe">In einem beliebigen Dashboard eine Karte <code>type: custom:bilderrahmen-card</code> hinzufügen – darüber lädt die Familie Fotos hoch. Seite einmal neu laden (Strg+F5), damit die neuen Karten geladen werden.</p></details>';
   $('rest').innerHTML = h;
 }

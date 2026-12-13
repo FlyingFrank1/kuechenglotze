@@ -1,0 +1,69 @@
+# __INFO_NAME__: Meldungen
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+id: '1794678686192'
+alias: '__INFO_NAME__: Meldungen'
+description: 'Eigene Eilmeldungen für „__INFO_NAME__“ für Ereignisse OHNE Handy-Push: Kaffee fertig, Heimkehr, E-Auto fertig geladen. Alles mit Push läuft über „__INFO_NAME__: Push-Meldungen als Eilmeldung“.'
+triggers:
+- entity_id: __INFO_KAFFEE__
+  from: 'off'
+  id: kaffee
+  to: 'on'
+  trigger: state
+  info_wenn: KAFFEE
+- entity_id: __INFO_PERSONEN_MELDUNG__
+  id: heimkehr
+  not_from:
+  - home
+  - unavailable
+  - unknown
+  to: home
+  trigger: state
+  info_wenn: PERSONEN_MELDUNG
+- entity_id: __INFO_EAUTO_LAEDT__
+  from: 'on'
+  id: eauto
+  to: 'off'
+  trigger: state
+  info_wenn: EAUTO_LAEDT
+conditions: []
+actions:
+- choose:
+  - info_wenn: KAFFEE
+    conditions:
+    - condition: trigger
+      id: kaffee
+    sequence:
+    - action: script.__INFO_KUERZEL___meldung_anzeigen
+      data:
+        dauer:
+          seconds: 8
+        icon: mdi:coffee-maker
+        text: __INFO_KAFFEE_NAME__
+        titel: Kaffee ist fertig
+  - info_wenn: PERSONEN_MELDUNG
+    conditions:
+    - condition: trigger
+      id: heimkehr
+    sequence:
+    - action: script.__INFO_KUERZEL___meldung_anzeigen
+      data:
+        dauer:
+          seconds: 8
+        icon: mdi:home-account
+        text: Willkommen daheim
+        titel: '{{ trigger.to_state.name }} ist nach Hause gekommen'
+  - info_wenn: EAUTO_LAEDT
+    conditions:
+    - condition: trigger
+      id: eauto
+    sequence:
+    - action: script.__INFO_KUERZEL___meldung_anzeigen
+      data:
+        dauer:
+          seconds: 8
+        icon: mdi:ev-station
+        text: __INFO_EAUTO_TEXT__
+        titel: __INFO_EAUTO_NAME__ ist fertig geladen
+max: 10
+mode: queued

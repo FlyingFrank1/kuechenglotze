@@ -1,9 +1,9 @@
-# Batterie: Eilmeldung Küchenglotze
-# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
-# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# Batterie: Eilmeldung __INFO_NAME__
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1795382709210'
-alias: 'Batterie: Eilmeldung Küchenglotze'
-description: Alle 30 Minuten eine Eilmeldung auf der Küchenglotze, solange ein Batteriegerät Probleme hat, die Warnung nicht am Handy bestätigt wurde, jemand zu Hause ist und der Fernseher läuft (07–22 Uhr).
+alias: 'Batterie: Eilmeldung __INFO_NAME__'
+description: Alle 30 Minuten eine Eilmeldung auf dem Display „__INFO_NAME__“, solange ein Batteriegerät Probleme hat, die Warnung nicht am Handy bestätigt wurde, jemand zu Hause ist und der Fernseher läuft (07–22 Uhr).
 triggers:
 - minutes: /30
   trigger: time_pattern
@@ -28,14 +28,14 @@ conditions:
 - condition: not
   conditions:
   - condition: state
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
     state:
     - 'off'
     - standby
     - unavailable
     - unknown
 actions:
-- action: script.kuechenglotze_meldung_anzeigen
+- action: script.__INFO_KUERZEL___meldung_anzeigen
   data:
     dauer:
       seconds: 5

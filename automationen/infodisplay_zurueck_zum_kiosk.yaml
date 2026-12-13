@@ -1,9 +1,9 @@
-# Küchenglotze: Zurück zum Kiosk
-# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
-# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# __INFO_NAME__: Zurück zum Kiosk
+# Vorlage: __INFO_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „info_wenn“ löschen
+# (oder nur die Zeile info_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1795032924055'
-alias: 'Küchenglotze: Zurück zum Kiosk'
-description: Prüft alle 5 Minuten per ADB, welche App auf dem Fire TV Küche vorne ist. Ist es nicht Fully und spielt/pausiert die vordere App nichts (Media-Session des Sticks, da HA dort immer nur „idle“ sieht), wird nach 4 Minuten nochmal geprüft; dann wird Fully wieder gestartet. Nur wenn jemand zu Hause ist und der Stick an ist.
+alias: '__INFO_NAME__: Zurück zum Kiosk'
+description: Prüft alle 5 Minuten per ADB, welche App auf dem Fire TV vorne ist. Ist es nicht Fully und spielt/pausiert die vordere App nichts (Media-Session des Sticks, da HA dort immer nur „idle“ sieht), wird nach 4 Minuten nochmal geprüft; dann wird Fully wieder gestartet. Nur wenn jemand zu Hause ist und der Stick an ist.
 triggers:
 - minutes: /5
   trigger: time_pattern
@@ -14,7 +14,7 @@ conditions:
 - condition: not
   conditions:
   - condition: state
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
     state:
     - 'off'
     - standby
@@ -28,12 +28,12 @@ actions:
     command: f=$(dumpsys window | grep mCurrentFocus); echo "$f"; case "$f" in *de.ozerov.fully*) echo KIOSK;; esac; for p in $(dumpsys media_session | awk '/package=/{p=$1} /PlaybackState \{state=[23],/{print p}' | sed 's/package=//'); do case "$f" in *$p*) echo PLAYING_FG;; esac; done
   note: Antwort landet im Attribut adb_response.
   target:
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
 - delay:
     seconds: 2
 - if:
   - condition: template
-    value_template: '{% set r = state_attr(''__KG_FIRE_TV__'', ''adb_response'') or '''' %}{{ ''KIOSK'' in r or ''PLAYING_FG'' in r }}'
+    value_template: '{% set r = state_attr(''__INFO_FIRE_TV__'', ''adb_response'') or '''' %}{{ ''KIOSK'' in r or ''PLAYING_FG'' in r }}'
   then:
   - stop: Fully ist vorne oder es läuft/pausiert ein Film.
 - delay:
@@ -41,7 +41,7 @@ actions:
   note: Kurz Home gedrückt oder App gewechselt? 4 Minuten Schonfrist.
 - if:
   - condition: state
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
     state:
     - 'off'
     - standby
@@ -55,18 +55,18 @@ actions:
   data:
     command: f=$(dumpsys window | grep mCurrentFocus); echo "$f"; case "$f" in *de.ozerov.fully*) echo KIOSK;; esac; for p in $(dumpsys media_session | awk '/package=/{p=$1} /PlaybackState \{state=[23],/{print p}' | sed 's/package=//'); do case "$f" in *$p*) echo PLAYING_FG;; esac; done
   target:
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
 - delay:
     seconds: 2
 - if:
   - condition: template
-    value_template: '{% set r = state_attr(''__KG_FIRE_TV__'', ''adb_response'') or '''' %}{{ ''KIOSK'' in r or ''PLAYING_FG'' in r }}'
+    value_template: '{% set r = state_attr(''__INFO_FIRE_TV__'', ''adb_response'') or '''' %}{{ ''KIOSK'' in r or ''PLAYING_FG'' in r }}'
   then:
   - stop: Fully ist wieder vorne oder es läuft/pausiert ein Film.
 - action: androidtv.adb_command
   data:
     command: am start -n de.ozerov.fully/.MainActivity
   target:
-    entity_id: __KG_FIRE_TV__
+    entity_id: __INFO_FIRE_TV__
 max_exceeded: silent
 mode: single

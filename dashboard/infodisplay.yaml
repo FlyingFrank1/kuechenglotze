@@ -1,26 +1,26 @@
-# Dashboard „Küchenglotze“ (URL-Pfad: kuechen-glotze) – Vorlage
-# Am einfachsten über den Installer anlegen (installer/). Manuell: __KG_CONFIG__ durch dein Konfigurations-Objekt ersetzen
-# (Aufbau siehe dashboard/README.md), die übrigen __KG_…__-Platzhalter ersetzen, dann Dashboard öffnen → ✎ → ⋮ → Raw-Konfigurationseditor.
+# Dashboard „Infodisplay“ – Vorlage (URL-Pfad wählst du im Installer, Bindestrich nötig, z. B. infodisplay-kueche)
+# Am einfachsten über den Installer anlegen (installer/). Manuell: __INFO_CONFIG__ durch dein Konfigurations-Objekt ersetzen
+# (Aufbau siehe dashboard/README.md), die übrigen __INFO_…__-Platzhalter ersetzen, dann Dashboard öffnen → ✎ → ⋮ → Raw-Konfigurationseditor.
 kiosk_mode:
   user_settings:
   - kiosk: true
-    users: __KG_KIOSK_BENUTZER__
+    users: __INFO_KIOSK_BENUTZER__
 views:
 - cards:
   - custom_fields:
       banner:
         card:
           card:
-            content: '<table width="100%"><tr><td width="100" valign="middle"><ha-icon icon="{{ states(''input_text.kuchenglotze_meldung_icon'') }}" style="--mdc-icon-size: 80px; color: var(--accent-color);"></ha-icon></td><td valign="middle"><h1>{{ states(''input_text.kuchenglotze_meldung_titel'') }}</h1>{% if states(''input_text.kuchenglotze_meldung_text'') not in ['''', ''unknown'', ''unavailable''] %}<h2>{{ states(''input_text.kuchenglotze_meldung_text'') }}</h2>{% endif %}</td></tr></table>'
+            content: '<table width="100%"><tr><td width="100" valign="middle"><ha-icon icon="{{ states(''input_text.__INFO_KUERZEL___meldung_icon'') }}" style="--mdc-icon-size: 80px; color: var(--accent-color);"></ha-icon></td><td valign="middle"><h1>{{ states(''input_text.__INFO_KUERZEL___meldung_titel'') }}</h1>{% if states(''input_text.__INFO_KUERZEL___meldung_text'') not in ['''', ''unknown'', ''unavailable''] %}<h2>{{ states(''input_text.__INFO_KUERZEL___meldung_text'') }}</h2>{% endif %}</td></tr></table>'
             type: markdown
           conditions:
           - condition: state
-            entity: timer.kuchenglotze_meldung
+            entity: timer.__INFO_KUERZEL___meldung
             state: active
           type: conditional
       einkauf:
         card:
-          entity: __KG_EINKAUF__
+          entity: __INFO_EINKAUF__
           hide_completed: true
           hide_create: true
           hide_section_headers: true
@@ -38,19 +38,19 @@ views:
       heizung:
         card:
           content: |-
-            {% set heizungen = __KG_HEIZUNGEN_JINJA__ %}{% set aktiv = heizungen | select('is_state_attr', 'hvac_action', 'heating') | list %}{% if aktiv | count == 0 %}### ✅ Alles ruhig – keine Heizung läuft{% else %}{% for e in aktiv %}### 🔥 {{ state_attr(e, 'friendly_name') | replace('Heizung ', '') }}: {{ state_attr(e, 'current_temperature') }} °C → {{ state_attr(e, 'temperature') }} °C
+            {% set heizungen = __INFO_HEIZUNGEN_JINJA__ %}{% set aktiv = heizungen | select('is_state_attr', 'hvac_action', 'heating') | list %}{% if aktiv | count == 0 %}### ✅ Alles ruhig – keine Heizung läuft{% else %}{% for e in aktiv %}### 🔥 {{ state_attr(e, 'friendly_name') | replace('Heizung ', '') }}: {{ state_attr(e, 'current_temperature') }} °C → {{ state_attr(e, 'temperature') }} °C
             {% endfor %}{% endif %}
           title: Heizungen
           type: markdown
       info: |-
         [[[
-        const KG = __KG_CONFIG__;
+        const CFG = __INFO_CONFIG__;
         const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
         const hm = t => { const p = String(t || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };
-        const bus = (() => { if (!KG.bus || !KG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((KG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(KG.bus.von) || m > hm(KG.bus.bis)) return null; const g = window.__kgBus || (window.__kgBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[KG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!KG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();
-        const busText = b => { const n = KG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };
+        const bus = (() => { if (!CFG.bus || !CFG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((CFG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(CFG.bus.von) || m > hm(CFG.bus.bis)) return null; const g = window.__infoBus || (window.__infoBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[CFG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!CFG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();
+        const busText = b => { const n = CFG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };
         const busFarbe = b => !b.rt ? '#ffffff' : (b.delay >= 2 ? '#ef5350' : (b.delay <= -2 ? '#ffb74d' : '#81c784'));
-        const T = KG.termine || {};
+        const T = CFG.termine || {};
         const ab = (T.morgen_ab_stunde === undefined || T.morgen_ab_stunde === null) ? 16 : T.morgen_ab_stunde;
         const ber = T.bereitschaft || '';
         const mehrtag = e => (e.rest === null || e.rest === undefined) ? '' : esc(e.titel) + ' · ' + (e.rest <= 0 ? 'letzter Tag' : 'noch ' + e.rest + (e.rest === 1 ? ' Tag' : ' Tage')) + (ber && e.titel === ber ? ' Bereitschaft' : '');
@@ -58,8 +58,8 @@ views:
         const tl = !T.morgen ? [] : (states[T.morgen]?.attributes?.termine || []).filter(e => !String(e.titel).startsWith('📝'));
         const box = 'background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:14px 22px;display:flex;align-items:center;gap:16px;min-width:0;';
         let out = '';
-        if (KG.abfall) {
-          const s = states[KG.abfall]?.state || '—';
+        if (CFG.abfall) {
+          const s = states[CFG.abfall]?.state || '—';
           const c = s.includes('Rest') ? '#bdbdbd' : s.includes('Bio') ? '#a1887f' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#42a5f5' : '#ffffff';
           const m = s.match(/^(.*?) in (.*?) \((.*)\)$/);
           const typ = m ? m[1] : s;
@@ -149,32 +149,32 @@ views:
       - height: 100%
     tap_action:
       action: none
-    triggers_update: __KG_UPDATE_INFO__
+    triggers_update: __INFO_UPDATE_INFO__
     type: custom:button-card
   path: info
-  theme: __KG_THEME__
+  theme: __INFO_THEME__
   title: Info
   type: panel
 wallpanel:
   cards:
-  - __KG_KAMERA_KARTEN__
+  - __INFO_KAMERA_KARTEN__
   - card:
       custom_fields:
         inhalt: |-
           [[[
           const ok = v => v && !['unknown','unavailable',''].includes(v);
-          const ic = states['input_text.kuchenglotze_meldung_icon']?.state;
-          const ti = states['input_text.kuchenglotze_meldung_titel']?.state;
-          const tx = states['input_text.kuchenglotze_meldung_text']?.state;
+          const ic = states['input_text.__INFO_KUERZEL___meldung_icon']?.state;
+          const ti = states['input_text.__INFO_KUERZEL___meldung_titel']?.state;
+          const tx = states['input_text.__INFO_KUERZEL___meldung_text']?.state;
           return '<div style="display:flex;align-items:center;gap:18px;min-width:0">'
            + (ok(ic) ? '<ha-icon icon="' + ic + '" style="--mdc-icon-size:44px;color:#c62828;flex:none"></ha-icon>' : '')
            + '<div style="min-width:0"><div style="font-size:32px;font-weight:800;line-height:1.15">' + (ok(ti) ? ti : '') + '</div>'
            + (ok(tx) ? '<div style="font-size:22px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + tx + '</div>' : '')
            + '</div></div>';
           ]]]
-        label: '[[[ return ''<div style="display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:50%;background:#fff;animation:kg_puls 1.2s infinite"></span>EILMELDUNG</div>''; ]]]'
-        zeit: '[[[ const t = states[''timer.kuchenglotze_meldung'']; const d = t ? new Date(t.last_changed) : new Date(); return d.toLocaleTimeString(''de-DE'', {hour:''2-digit'', minute:''2-digit''}) + '' Uhr''; ]]]'
-      extra_styles: '@keyframes kg_rein { from { transform: translateX(-110%); opacity:0 } to { transform: translateX(0); opacity:1 } } @keyframes kg_puls { 0%,100% { opacity:1 } 50% { opacity:.25 } }'
+        label: '[[[ return ''<div style="display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:50%;background:#fff;animation:info_puls 1.2s infinite"></span>EILMELDUNG</div>''; ]]]'
+        zeit: '[[[ const t = states[''timer.__INFO_KUERZEL___meldung'']; const d = t ? new Date(t.last_changed) : new Date(); return d.toLocaleTimeString(''de-DE'', {hour:''2-digit'', minute:''2-digit''}) + '' Uhr''; ]]]'
+      extra_styles: '@keyframes info_rein { from { transform: translateX(-110%); opacity:0 } to { transform: translateX(0); opacity:1 } } @keyframes info_puls { 0%,100% { opacity:1 } 50% { opacity:.25 } }'
       hold_action:
         action: none
       show_icon: false
@@ -189,7 +189,7 @@ wallpanel:
         - padding: '0'
         - margin: 0 56px 18px
         - overflow: hidden
-        - animation: kg_rein .7s cubic-bezier(.2,.9,.3,1)
+        - animation: info_rein .7s cubic-bezier(.2,.9,.3,1)
         - width: calc(100% - 112px)
         - backdrop-filter: none
         - -webkit-backdrop-filter: none
@@ -227,33 +227,33 @@ wallpanel:
       tap_action:
         action: none
       triggers_update:
-      - input_text.kuchenglotze_meldung_titel
-      - input_text.kuchenglotze_meldung_text
-      - input_text.kuchenglotze_meldung_icon
-      - timer.kuchenglotze_meldung
+      - input_text.__INFO_KUERZEL___meldung_titel
+      - input_text.__INFO_KUERZEL___meldung_text
+      - input_text.__INFO_KUERZEL___meldung_icon
+      - timer.__INFO_KUERZEL___meldung
       type: custom:button-card
     conditions:
     - condition: state
-      entity: timer.kuchenglotze_meldung
+      entity: timer.__INFO_KUERZEL___meldung
       state: active
     type: conditional
   - custom_fields:
       datum: '[[[ return new Date().toLocaleDateString(''de-DE'', {weekday: ''long'', day: ''numeric'', month: ''long''}); ]]]'
       rechts: |-
         [[[
-        const KG = __KG_CONFIG__;
+        const CFG = __INFO_CONFIG__;
         const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
         const hm = t => { const p = String(t || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };
-        const bus = (() => { if (!KG.bus || !KG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((KG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(KG.bus.von) || m > hm(KG.bus.bis)) return null; const g = window.__kgBus || (window.__kgBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[KG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!KG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();
-        const busText = b => { const n = KG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };
+        const bus = (() => { if (!CFG.bus || !CFG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((CFG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(CFG.bus.von) || m > hm(CFG.bus.bis)) return null; const g = window.__infoBus || (window.__infoBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[CFG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!CFG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();
+        const busText = b => { const n = CFG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };
         const busFarbe = b => !b.rt ? '#ffffff' : (b.delay >= 2 ? '#ef5350' : (b.delay <= -2 ? '#ffb74d' : '#81c784'));
-        const T = KG.termine || {};
+        const T = CFG.termine || {};
         const ab = (T.morgen_ab_stunde === undefined || T.morgen_ab_stunde === null) ? 16 : T.morgen_ab_stunde;
         const ber = T.bereitschaft || '';
         const mehrtag = e => (e.rest === null || e.rest === undefined) ? '' : esc(e.titel) + ' · ' + (e.rest <= 0 ? 'letzter Tag' : 'noch ' + e.rest + (e.rest === 1 ? ' Tag' : ' Tage')) + (ber && e.titel === ber ? ' Bereitschaft' : '');
         const th = !T.heute ? [] : (states[T.heute]?.attributes?.termine || []).filter(e => Date.parse(e.ende) > Date.now() && !(ber && e.titel === ber && e.rest === 0 && new Date().getHours() >= (T.bereitschaft_ende_stunde || 12)) && (e.rest === null || e.rest === undefined || !e.beginn || Date.parse(e.beginn) <= Date.now()));
         const tl = !T.morgen ? [] : (states[T.morgen]?.attributes?.termine || []).filter(e => !String(e.titel).startsWith('📝'));
-        const w = states[KG.wetter];
+        const w = states[CFG.wetter];
         const t = Number(w?.attributes?.temperature);
         const temp = Number.isFinite(t) ? t.toLocaleString('de-DE', {maximumFractionDigits: 1}) + '°' : '—';
         const st = w?.state || '';
@@ -262,7 +262,7 @@ wallpanel:
         let z = '<div style="text-align:right;white-space:nowrap;line-height:1"><ha-icon icon="' + (icons[st] || 'mdi:weather-cloudy') + '" style="--mdc-icon-size:32px;vertical-align:-4px;margin-right:10px"></ha-icon><span style="font-size:36px;font-weight:300">' + temp + '</span><span style="font-size:18px;opacity:.85;margin-left:8px">' + (names[st] || '') + '</span></div>';
         const items = [];
         const zeile = (icon, farbe, text) => { items.push({ icon, farbe, text }); return ''; };
-        const m = KG.abfall ? states[KG.abfall] : null;
+        const m = CFG.abfall ? states[CFG.abfall] : null;
         const tage = Number(m?.attributes?.daysTo);
         if (Number.isFinite(tage) && tage <= 1) {
           const s = m.state || '';
@@ -270,7 +270,7 @@ wallpanel:
           const c = s.includes('Rest') ? '#e0e0e0' : s.includes('Bio') ? '#bcaaa4' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#64b5f6' : '#ffffff';
           z += zeile('mdi:trash-can', c, (tage === 0 ? 'Heute: ' : 'Morgen: ') + typ + (tage === 1 ? ' rausstellen' : ''));
         }
-        const n = KG.einkauf ? Number(states[KG.einkauf]?.state) : NaN;
+        const n = CFG.einkauf ? Number(states[CFG.einkauf]?.state) : NaN;
         if (Number.isFinite(n) && n > 0) z += zeile('mdi:cart-outline', '#ffffff', n + (n === 1 ? ' Sache' : ' Sachen') + ' auf der Einkaufsliste');
         if (bus) z += zeile('mdi:bus-school', busFarbe(bus), busText(bus));
         const morgenLabel = '<span style="font-size:16px;font-weight:600;letter-spacing:1.5px;opacity:.65;margin-right:8px">MORGEN</span>';
@@ -282,7 +282,7 @@ wallpanel:
           l.forEach(a => { const p = out.find(o => o.tag === a.tag && o.fach === a.fach && zuMin(a.von) >= zuMin(o.von) && zuMin(a.von) - zuMin(o.bis) <= 10); if (p) { p.bis = a.bis; } else { out.push(Object.assign({}, a)); } });
           ['heute', 'morgen'].forEach(tag => { const t = out.filter(o => o.tag === tag); if (t.length) zeile('mdi:school-outline', '#ef9a9a', (tag === 'morgen' ? morgenLabel : '') + esc(kid) + ': ' + t.map(o => o.von + '–' + o.bis + ' ' + esc(o.fach)).join(', ') + ' fällt aus'); });
         };
-        const S = KG.schule || {};
+        const S = CFG.schule || {};
         (S.kinder || []).forEach(k => ausfall(k.name, k.sensor));
         if (S.arbeiten && new Date().getHours() >= ab) (states[S.arbeiten]?.attributes?.arbeiten || []).forEach(a => zeile('mdi:file-document-edit-outline', '#ffcc80', morgenLabel + esc(a.kind) + ': Arbeit ' + esc(a.titel)));
         th.slice(0, 3).forEach(e => { z += zeile('mdi:calendar-today', '#80deea', (mehrtag(e) || ('Heute ' + (e.zeit === 'ganztägig' ? '' : e.zeit + ' · ') + esc(e.titel)))); });
@@ -299,17 +299,17 @@ wallpanel:
           const versatz = -((Date.now() / 1000) % dauer).toFixed(2);
           const kopie = '<span style="display:inline-flex;align-items:center;min-width:100vw;flex:none">' + seg + '</span>';
           z += '<div style="position:fixed;left:0;bottom:0;width:100vw;height:50px;padding-bottom:8px;box-sizing:border-box;background:rgba(0,0,0,.4);border-top:1px solid rgba(255,255,255,.15);overflow:hidden;z-index:3;display:flex;align-items:center;text-align:left;text-shadow:none">'
-            + '<div style="display:inline-flex;align-items:center;white-space:nowrap;font-size:27px;font-weight:400;opacity:.85;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:kg_ticker ' + dauer + 's linear ' + versatz + 's infinite">' + kopie + kopie + '</div></div>';
+            + '<div style="display:inline-flex;align-items:center;white-space:nowrap;font-size:27px;font-weight:400;opacity:.85;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:info_ticker ' + dauer + 's linear ' + versatz + 's infinite">' + kopie + kopie + '</div></div>';
         }
         return z;
         ]]]
       uhr:
         card:
-          type: custom:kg-uhr-card
+          type: custom:infodisplay-uhr-card
           size: 64px
       lauf: |-
         [[[
-        const KG = __KG_CONFIG__;
+        const CFG = __INFO_CONFIG__;
         const TEST = false;
         const S = id => (id && states[id]) ? states[id].state : undefined;
         const N = id => { const v = Number(S(id)); return Number.isFinite(v) ? v : null; };
@@ -317,7 +317,7 @@ wallpanel:
         const faktor = { min: 1, h: 60, s: 1 / 60 };
         const bisEnde = id => { const t = Date.parse(S(id)); return Number.isFinite(t) ? (t - jetzt) / 60000 : null; };
         const geraete = [];
-        (KG.geraete || []).forEach(g => {
+        (CFG.geraete || []).forEach(g => {
           const s = S(g.status);
           const an = (g.aktiv && g.aktiv.length) ? g.aktiv.includes(s) : (s !== undefined && !['off', 'idle', 'free', 'standby', 'unknown', 'unavailable'].concat(g.inaktiv || []).includes(s));
           if (!TEST && !an) return;
@@ -397,10 +397,10 @@ wallpanel:
       - align-items: end
     tap_action:
       action: none
-    triggers_update: __KG_UPDATE_BILD__
+    triggers_update: __INFO_UPDATE_BILD__
     type: custom:button-card
     update_timer: 60
-    extra_styles: '@keyframes kg_ticker { from { transform: translate3d(0,0,0) } to { transform: translate3d(-50%,0,0) } }'
+    extra_styles: '@keyframes info_ticker { from { transform: translate3d(0,0,0) } to { transform: translate3d(-50%,0,0) } }'
   crossfade_time: 3
   display_time: 30
   enabled: true

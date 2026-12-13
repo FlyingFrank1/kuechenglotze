@@ -1,5 +1,5 @@
-# script.batterie_push_senden – Batterie: Push senden
-# Einfügen: Einstellungen → Skripte → Neu → ⋮ → In YAML bearbeiten (Skript-ID: batterie_push_senden)
+# script.infodisplay_batterie_push_senden – Batterie: Push senden
+# Einfügen: Einstellungen → Skripte → Neu → ⋮ → In YAML bearbeiten (Skript-ID: infodisplay_batterie_push_senden)
 alias: 'Batterie: Push senden'
 description: Schickt die aktuelle Liste aus sensor.batterie_probleme an dein Handy, mit Knopf zum Bestätigen.
 icon: mdi:battery-alert
@@ -7,7 +7,7 @@ mode: single
 sequence:
 - variables:
     liste: '{{ states(''sensor.batterie_probleme'') }}'
-- action: notify.__KG_HANDY__
+- action: notify.__INFO_HANDY__
   continue_on_error: true
   data:
     data:
