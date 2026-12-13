@@ -1,0 +1,82 @@
+# Küchenglotze – Termine heute und morgen aus einem Kalender
+# Ablage: /config/packages/kuechenglotze_termine.yaml (configuration.yaml braucht
+#   homeassistant:
+#     packages: !include_dir_named packages
+# ), danach Entwicklerwerkzeuge → YAML → „Template-Entitäten“ neu laden.
+# Platzhalter: __KG_KALENDER__ = Kalender-Entität, z. B. calendar.familie
+template:
+- triggers:
+  - trigger: time_pattern
+    minutes: 0
+  - trigger: homeassistant
+    event: start
+  - trigger: event
+    event_type: event_template_reloaded
+  actions:
+  - action: calendar.get_events
+    target:
+      entity_id: __KG_KALENDER__
+    data:
+      start_date_time: "{{ (today_at() + timedelta(days=1)).isoformat() }}"
+      end_date_time: "{{ (today_at() + timedelta(days=2)).isoformat() }}"
+    response_variable: kal
+  - action: calendar.get_events
+    target:
+      entity_id: __KG_KALENDER__
+    data:
+      start_date_time: "{{ today_at().isoformat() }}"
+      end_date_time: "{{ (today_at() + timedelta(days=1)).isoformat() }}"
+    response_variable: heute
+  sensor:
+  - name: Termine morgen
+    unique_id: kuechenglotze_termine_morgen
+    default_entity_id: sensor.termine_morgen
+    icon: mdi:calendar-clock
+    state: "{{ kal['__KG_KALENDER__'].events | selectattr('start', 'search', '^' ~ (today_at() + timedelta(days=1)).date().isoformat()) | list | count }}"
+    attributes:
+      termine: >
+        {% set morgen = (today_at() + timedelta(days=1)).date() %}
+        {% set ns = namespace(l=[]) %}
+        {% for e in kal['__KG_KALENDER__'].events | sort(attribute='start') %}
+          {% if 'T' in e.start %}
+            {% set s = as_local(as_datetime(e.start)) %}
+            {% if s.date() == morgen %}
+              {% set ns.l = ns.l + [{'zeit': s.strftime('%H:%M'), 'titel': e.summary}] %}
+            {% endif %}
+          {% elif e.start == morgen.isoformat() %}
+            {% set ns.l = ns.l + [{'zeit': 'ganztägig', 'titel': e.summary}] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.l }}
+  - name: Termine heute
+    unique_id: kuechenglotze_termine_heute
+    default_entity_id: sensor.termine_heute
+    icon: mdi:calendar-today
+    state: "{{ heute['__KG_KALENDER__'].events | count }}"
+    attributes:
+      termine: >-
+        {% set tag = now().date() %}
+        {% set tagende = (today_at() + timedelta(days=1)).isoformat() %}
+        {% set ns = namespace(l=[]) %}
+        {% for e in heute['__KG_KALENDER__'].events | sort(attribute='start') %}
+          {% if 'T' in e.start %}
+            {% set s = as_local(as_datetime(e.start)) %}
+            {% set en = as_local(as_datetime(e.end)) %}
+            {% set letzter = (en - timedelta(seconds=1)).date() %}
+            {% set mehr = s.date() != letzter %}
+            {% set beginn = s.isoformat() %}
+            {% set ende = en.isoformat() %}
+            {% set rest = (letzter - tag).days %}
+            {% set zeit = '' if mehr else s.strftime('%H:%M') %}
+          {% else %}
+            {% set sd = strptime(e.start, '%Y-%m-%d').date() %}
+            {% set ed = strptime(e.end, '%Y-%m-%d').date() %}
+            {% set mehr = (ed - sd).days > 1 %}
+            {% set beginn = today_at().isoformat() %}
+            {% set ende = tagende %}
+            {% set rest = (ed - tag).days - 1 %}
+            {% set zeit = '' if mehr else 'ganztägig' %}
+          {% endif %}
+          {% set ns.l = ns.l + [{'zeit': zeit, 'titel': e.summary, 'beginn': beginn, 'ende': ende, 'rest': rest if mehr else none}] %}
+        {% endfor %}
+        {{ ns.l }}

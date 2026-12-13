@@ -1,0 +1,45 @@
+# Küchenglotze – NICHTLUSTIG-Cartoons (joscha.com) für den Bilderrahmen
+# Ablage: /config/packages/kuechenglotze_cartoons.yaml, danach HA neu starten.
+# Holt 12 zufällige Cartoons, bringt sie auf 16:9 (Rand in der Cartoonfarbe) und ersetzt die vom Vortag.
+# Die Cartoons bleiben Eigentum von Joscha Sauer – nur für die private Anzeige zu Hause.
+shell_command:
+  kg_cartoons_holen: |-
+    set -e
+    D=/media/bilderrahmen
+    T=/tmp/kg_cartoons
+    rm -rf "$T"; mkdir -p "$T"
+    curl -fsSL -m 30 -A "Mozilla/5.0" https://joscha.com/get_cartoons_list.php -o "$T/liste.json"
+    python3 - "$T" "$D" 12 <<'PY'
+    import json, random, sys, os, glob, io, shutil, urllib.request
+    from PIL import Image
+    t, d, anzahl = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    liste = [c for c in json.load(open(t + '/liste.json')) if c.get('image')]
+    neu = 0
+    for c in random.sample(liste, min(len(liste), anzahl * 2)):
+        if neu >= anzahl:
+            break
+        try:
+            req = urllib.request.Request('https://joscha.com/data/media/cartoons/' + c['image'], headers={'User-Agent': 'Mozilla/5.0'})
+            img = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=30).read())).convert('RGBA')
+        except Exception as e:
+            print('Fehler', c.get('slug'), e)
+            continue
+        W, H = 1920, 1080
+        s = min(W * 0.92 / img.width, H * 0.92 / img.height)
+        img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
+        try:
+            bg = Image.new('RGB', (W, H), c.get('color') or '#111111')
+        except Exception:
+            bg = Image.new('RGB', (W, H), '#111111')
+        bg.paste(img, ((W - img.width) // 2, (H - img.height) // 2), img)
+        bg.save(t + '/cartoon_' + c['slug'] + '.jpg', quality=88)
+        neu += 1
+    if neu:
+        for f in glob.glob(d + '/cartoon_*'):
+            os.remove(f)
+        for f in glob.glob(t + '/cartoon_*.jpg'):
+            shutil.move(f, d + '/' + os.path.basename(f))
+    print(neu, 'Cartoons im Bilderrahmen')
+    PY
+    rm -rf "$T"
+  kg_cartoons_entfernen: "rm -f /media/bilderrahmen/cartoon_*"

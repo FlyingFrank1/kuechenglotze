@@ -1,0 +1,63 @@
+# Untis: Ausfall → Eilmeldung + Push (eine Automation pro Kind)
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
+# __KG_KIND_HANDYS__ = Liste der Notify-Dienste ohne „notify.“, z. B. [mobile_app_handy_mama, mobile_app_handy_kind].
+id: kg_untis_ausfall___KG_KIND_SLUG__
+alias: 'Untis: Ausfall __KG_KIND_NAME__ → Eilmeldung + Push'
+description: 'Fällt bei __KG_KIND_NAME__ Unterricht aus, gibt es nach 60 s Sammelzeit eine Push mit allen Ausfällen des Tages. Betrifft der Ausfall heute oder morgen, kommt zusätzlich eine Eilmeldung auf der Küchenglotze. Mehrere Ausfall-Meldungen hintereinander werden zu einer zusammengefasst (mode: restart).'
+triggers:
+- options:
+    event_type:
+    - cancelled
+  target:
+    entity_id: __KG_KIND_EVENT__
+  trigger: event.received
+conditions: []
+actions:
+- delay:
+    seconds: 60
+- variables:
+    datum: '{% set nl = state_attr(''__KG_KIND_EVENT__'', ''new_lesson'') %}{{ as_local(as_datetime(nl.start)).date().isoformat() if nl and nl.start else now().date().isoformat() }}'
+    kind: __KG_KIND_NAME__
+- action: webuntis.get_timetable
+  continue_on_error: true
+  data:
+    apply_filter: true
+    compact_result: true
+    compact_tolerance_minutes: 10
+    device_id: __KG_KIND_UNTIS_GERAET__
+    end: '{{ datum }}'
+    show_cancelled: true
+    start: '{{ datum }}'
+  response_variable: tt
+- variables:
+    tagtext: '{% set d = strptime(datum, ''%Y-%m-%d'').date() %}{% set tage = [''Montag'',''Dienstag'',''Mittwoch'',''Donnerstag'',''Freitag'',''Samstag'',''Sonntag''] %}{% if d == now().date() %}Heute{% elif d == (now() + timedelta(days=1)).date() %}Morgen{% else %}{{ tage[d.weekday()] }}, {{ d.strftime(''%d.%m.'') }}{% endif %}'
+    zeilen: '{% set ns = namespace(l=[]) %}{% for les in (tt.lessons if tt is defined and tt.lessons is defined else []) | selectattr(''code'', ''eq'', ''cancelled'') | sort(attribute=''start'') %}{% set s = as_local(as_datetime(les.start)) %}{% set e = as_local(as_datetime(les.end)) %}{% set m = namespace(found=false, out=[]) %}{% for x in ns.l %}{% if not m.found and x.n == les.name and (s - as_datetime(x.e)).total_seconds() <= 600 and s >= as_datetime(x.s) %}{% set m.out = m.out + [{''n'': x.n, ''s'': x.s, ''e'': e.isoformat()}] %}{% set m.found = true %}{% else %}{% set m.out = m.out + [x] %}{% endif %}{% endfor %}{% if not m.found %}{% set m.out = m.out + [{''n'': les.name, ''s'': s.isoformat(), ''e'': e.isoformat()}] %}{% endif %}{% set ns.l = m.out %}{% endfor %}{% set r = namespace(l=[]) %}{% for x in ns.l | sort(attribute=''s'') %}{% set r.l = r.l + [as_local(as_datetime(x.s)).strftime(''%H:%M'') ~ ''–'' ~ as_local(as_datetime(x.e)).strftime(''%H:%M'') ~ '' '' ~ x.n] %}{% endfor %}{{ r.l }}'
+- condition: template
+  value_template: '{{ zeilen | count > 0 }}'
+- variables:
+    text: '{{ tagtext }}: {{ zeilen | join('', '') }}'
+    titel: '🚫 {{ kind }}: Unterricht fällt aus'
+- repeat:
+    for_each: __KG_KIND_HANDYS__
+    sequence:
+    - action: notify.{{ repeat.item }}
+      continue_on_error: true
+      data:
+        data:
+          notification_icon: mdi:school-outline
+          tag: untis_ausfall___KG_KIND_SLUG___{{ datum }}
+        message: '{{ text }}'
+        title: '{{ titel }}'
+- if:
+  - condition: template
+    value_template: '{{ tagtext in [''Heute'', ''Morgen''] }}'
+  then:
+  - action: script.kuechenglotze_meldung_anzeigen
+    data:
+      dauer:
+        seconds: 60
+      icon: mdi:school-outline
+      text: '{{ text }}'
+      titel: '{{ kind }}: Unterricht fällt aus'
+mode: restart

@@ -1,6 +1,6 @@
-// Bilderrahmen-Karte für die Küchenglotze – Galerie, Upload, Pausieren, Löschen – v3 (Einzelauswahl, Android-fest)
+// Bilderrahmen-Karte für die Küchenglotze – Galerie, Upload, Pausieren, Löschen – v4 (Einzelauswahl, Android-fest, Cartoon-Schalter)
 (() => {
-  const WEBHOOK = '/api/webhook/bilderrahmen_DEINE_WEBHOOK_ID';
+  const WEBHOOK = '/api/webhook/__KG_WEBHOOK_ID__';
   const ORDNER = {
     aktiv: 'media-source://media_source/local/bilderrahmen',
     pausiert: 'media-source://media_source/local/bilderrahmen_pause',
@@ -13,7 +13,7 @@
     h1 { font-size: 1.35rem; margin: 2px 0 2px; }
     .sub { opacity:.8; margin: 0 0 14px; font-size: .95rem; }
     .box { background: var(--ha-card-background, rgba(255,255,255,.08)); border:1px solid rgba(127,127,127,.25); border-radius: 18px; padding: 14px; margin-bottom: 16px; }
-    .btn { display:block; width:100%; text-align:center; background:#ffb74d; color:#222; font-weight:700; font-size:1.1rem; padding:15px; border-radius:14px; border:none; cursor:pointer; }
+    .btn { display:block; width:100%; text-align:center; background:#ffb74d; color:#222; font-weight:700; font-size:1.1rem; padding:15px; border-radius:14px; border:none; cursor:pointer; box-sizing:border-box; }
     .btn[disabled] { opacity:.5; }
     .upwrap { position:relative; display:block; }
     .upwrap input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:0; }
@@ -38,6 +38,9 @@
     .leer { opacity:.7; text-align:center; padding: 20px; grid-column: 1 / -1; }
     .gross { position:fixed; inset:0; background: rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index: 10; padding: 10px; }
     .gross img { max-width:100%; max-height:100%; object-fit: contain; }
+    .schalter { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; font-size:1rem; }
+    .schalter small { display:block; opacity:.7; font-size:.8rem; margin-top:2px; }
+    .schalter input { width:22px; height:22px; flex:none; accent-color:#ffb74d; }
   `;
 
   class BilderrahmenCard extends HTMLElement {
@@ -47,6 +50,15 @@
     set hass(hass) {
       this._hass = hass;
       if (!this._init) { this._init = true; this._aufbauen(); this._laden(); }
+      this._cartoonsZeigen();
+    }
+
+    _cartoonsZeigen() {
+      const cb = this.$ && this.$('cartoons');
+      const st = this._hass && this._hass.states['input_boolean.kuchenglotze_cartoons'];
+      if (!cb) return;
+      cb.parentElement.style.display = st ? '' : 'none';
+      if (st) cb.checked = st.state === 'on';
     }
 
     _wer() {
@@ -70,6 +82,7 @@
             <div class="detail" id="detail"></div>
             <div class="von" id="von"></div>
           </div>
+          <label class="box schalter"><span>🃏 NICHTLUSTIG-Cartoons im Rahmen<small>12 neue jeden Morgen, von joscha.com</small></span><input type="checkbox" id="cartoons"></label>
           <div class="tabs">
             <button id="t_aktiv" class="on">Im Rahmen</button>
             <button id="t_pausiert">Pausiert</button>
@@ -86,6 +99,10 @@
       $('t_aktiv').onclick = () => this._zeige('aktiv');
       $('t_pausiert').onclick = () => this._zeige('pausiert');
       $('gross').onclick = () => { $('gross').style.display = 'none'; };
+      $('cartoons').onchange = (e) => {
+        this._hass.callService('input_boolean', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.kuchenglotze_cartoons' });
+      };
+      this._cartoonsZeigen();
     }
 
     // Android-WebViews (Companion-App) liefern bei "multiple" oft gar nichts zurück
@@ -110,7 +127,7 @@
     async _ordner(status) {
       try {
         const r = await this._hass.callWS({ type: 'media_source/browse_media', media_content_id: ORDNER[status] });
-        return (r.children || []).filter(c => c.media_class === 'image').map(c => ({ datei: c.title, id: c.media_content_id, status }));
+        return (r.children || []).filter(c => c.media_class === 'image' && !/^cartoon_/.test(c.title)).map(c => ({ datei: c.title, id: c.media_content_id, status }));
       } catch (e) { return []; }
     }
 

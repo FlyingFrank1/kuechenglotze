@@ -1,18 +1,16 @@
 # Küchenglotze: An & Kiosk
-# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1794673301155'
 alias: 'Küchenglotze: An & Kiosk'
-description: Weckt den Fire TV Küche (Samsung geht per CEC mit an) und startet Fully Kiosk mit dem Infodisplay. Bei Annäherung (Zone 'Fast zuhause', nur wenn niemand zu Hause ist) wochentags um 06:00 Uhr und am Wochenende um 09:00 Uhr, jeweils nur wenn jemand zu Hause ist. Zusätzlich sofort, sobald nach „niemand zu Hause“ wieder jemand heimkommt (Zone Home von 0 auf mindestens 1), außer nachts zwischen 01:00 und 06:10 Uhr.
+description: Weckt den Fire TV Küche (Samsung geht per CEC mit an) und startet Fully Kiosk mit dem Infodisplay. Bei Annäherung (Zone für die Anfahrt, nur wenn niemand zu Hause ist), wochentags um 06:00 Uhr und am Wochenende um 09:00 Uhr, jeweils nur wenn jemand zu Hause ist. Zusätzlich sofort, sobald nach „niemand zu Hause“ wieder jemand heimkommt (Zone Home von 0 auf mindestens 1), außer nachts zwischen 01:00 und 06:10 Uhr.
 triggers:
-- entity_id:
-  - person.person_1
-  - person.person_2
-  - person.person_3
-  - person.person_4
+- entity_id: __KG_PERSONEN__
   event: enter
   id: anfahrt
   trigger: zone
-  zone: zone.fast_zuhause
+  zone: __KG_ZONE_ANFAHRT__
+  kg_wenn: ZONE_ANFAHRT
 - at: 06:00:00
   id: morgens
   trigger: time
@@ -36,6 +34,7 @@ conditions:
     - below: 1
       condition: numeric_state
       entity_id: zone.home
+    kg_wenn: ZONE_ANFAHRT
   - condition: and
     conditions:
     - condition: trigger
@@ -71,13 +70,13 @@ conditions:
 actions:
 - action: media_player.turn_on
   target:
-    entity_id: media_player.kuche_fire_tv
+    entity_id: __KG_FIRE_TV__
 - delay:
     seconds: 10
 - action: androidtv.adb_command
   target:
-    entity_id: media_player.kuche_fire_tv
+    entity_id: __KG_FIRE_TV__
   data:
-    command: am start -a android.intent.action.VIEW -d 'http://HA_IP:8123/kuechen-glotze/info' -n de.ozerov.fully/.MainActivity
+    command: am start -a android.intent.action.VIEW -d '__KG_HA_URL__/kuechen-glotze/info' -n de.ozerov.fully/.MainActivity
   note: Öffnet Fully immer direkt mit der Küchenglotze-Ansicht (unabhängig von der Start-URL in Fully).
 mode: single

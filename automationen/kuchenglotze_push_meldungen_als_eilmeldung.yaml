@@ -1,8 +1,9 @@
 # Küchenglotze: Push-Meldungen als Eilmeldung
-# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1794692500326'
 alias: 'Küchenglotze: Push-Meldungen als Eilmeldung'
-description: 'Spiegelt jede Push-Benachrichtigung an die Handys (notify.mobile_app_*) als Eilmeldung auf die Küchenglotze. Steuerbefehle (clear_notification, TTS, command_…) werden ignoriert. Gleiche Meldung an mehrere Handys wird nur einmal gezeigt; mehrere verschiedene Meldungen laufen nacheinander je 8 Sekunden. Ausnahme: die E-Auto-Ladeende-Push (die Küchenglotze zeigt dafür eine eigene Meldung mit kWh).'
+description: Spiegelt jede Push-Benachrichtigung an die Handys (notify.mobile_app_*) als Eilmeldung auf die Küchenglotze. Steuerbefehle (clear_notification, TTS, command_…) werden ignoriert. Gleiche Meldung an mehrere Handys wird nur einmal gezeigt; mehrere verschiedene Meldungen laufen nacheinander je 8 Sekunden.
 triggers:
 - event_data:
     domain: notify
@@ -10,7 +11,7 @@ triggers:
   trigger: event
 conditions:
 - condition: template
-  value_template: '{% set s = trigger.event.data.service | default('''') %}{% set m = (trigger.event.data.service_data.message | default('''')) | string %}{{ s.startswith(''mobile_app_'') and m | trim != '''' and m not in [''clear_notification'', ''TTS'', ''request_location_update'', ''remove_channel''] and not m.startswith(''command_'') and ((trigger.event.data.service_data.get(''data'') or {}).get(''tag'', '''') if trigger.event.data.service_data.get(''data'') is mapping else '''') != ''e_auto_ladeende'' }}'
+  value_template: '{% set s = trigger.event.data.service | default('''') %}{% set m = (trigger.event.data.service_data.message | default('''')) | string %}{{ s.startswith(''mobile_app_'') and m | trim != '''' and m not in [''clear_notification'', ''TTS'', ''request_location_update'', ''remove_channel''] and not m.startswith(''command_'') }}'
 actions:
 - variables:
     p_icon: '{{ trigger.event.data.service_data.get(''data'', {}).get(''notification_icon'', ''mdi:bell-ring'') if trigger.event.data.service_data.get(''data'') is mapping else ''mdi:bell-ring'' }}'

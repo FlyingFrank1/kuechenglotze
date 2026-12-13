@@ -1,8 +1,9 @@
 # Küchenglotze: Aus
-# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1794673302012'
 alias: 'Küchenglotze: Aus'
-description: Schaltet den Samsung direkt über die Samsung-TV-Integration aus (der Stick schickt kein CEC-Standby) und legt den Fire TV Küche schlafen, wenn 10 Minuten niemand zu Hause ist oder das Skript „Gute Nacht – Alles aus“ läuft.
+description: Schaltet den Fernseher direkt über seine eigene Integration aus (viele Sticks schicken kein CEC-Standby) und legt den Fire TV schlafen, wenn 10 Minuten niemand zu Hause ist.
 triggers:
 - below: 1
   entity_id: zone.home
@@ -10,18 +11,15 @@ triggers:
     minutes: 10
   id: alle_weg
   trigger: numeric_state
-- entity_id: script.gute_nacht
-  id: gute_nacht
-  to: 'on'
-  trigger: state
 conditions: []
 actions:
 - action: media_player.turn_off
   target:
-    entity_id: media_player.kuche_kuchenglotze_2
+    entity_id: __KG_TV__
   continue_on_error: true
-  note: Fernseher selbst (samsungtv, Netzwerk-Befehl).
+  note: Fernseher selbst (z. B. Samsung-TV-Integration, Netzwerk-Befehl).
+  kg_wenn: TV
 - action: media_player.turn_off
   target:
-    entity_id: media_player.kuche_fire_tv
+    entity_id: __KG_FIRE_TV__
 mode: single

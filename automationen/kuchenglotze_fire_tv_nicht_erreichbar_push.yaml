@@ -1,15 +1,16 @@
 # Küchenglotze: Fire TV nicht erreichbar → Push
-# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1795619188357'
 alias: 'Küchenglotze: Fire TV nicht erreichbar → Push'
 description: Meldet per Push, wenn der Fire TV Küche (ADB) länger als 30 Minuten nicht erreichbar ist, und wenn er danach wieder da ist.
 triggers:
-- entity_id: media_player.kuche_fire_tv
+- entity_id: __KG_FIRE_TV__
   for: 00:30:00
   id: weg
   to: unavailable
   trigger: state
-- entity_id: media_player.kuche_fire_tv
+- entity_id: __KG_FIRE_TV__
   from: unavailable
   id: wieder_da
   not_to:
@@ -22,7 +23,7 @@ actions:
     - condition: trigger
       id: weg
     sequence:
-    - action: notify.mobile_app_DEIN_HANDY
+    - action: notify.__KG_HANDY__
       data:
         data:
           tag: firetv_kueche_offline
@@ -36,7 +37,7 @@ actions:
       id: wieder_da
     - '{{ (now() - trigger.from_state.last_changed).total_seconds() > 1800 }}'
     sequence:
-    - action: notify.mobile_app_DEIN_HANDY
+    - action: notify.__KG_HANDY__
       data:
         data:
           tag: firetv_kueche_offline

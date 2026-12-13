@@ -7,7 +7,7 @@ mode: single
 sequence:
 - variables:
     liste: '{{ states(''sensor.batterie_probleme'') }}'
-- action: notify.mobile_app_DEIN_HANDY
+- action: notify.__KG_HANDY__
   continue_on_error: true
   data:
     data:

@@ -1,18 +1,17 @@
 # Küchenglotze: Meldungen
-# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1794678686192'
 alias: 'Küchenglotze: Meldungen'
-description: 'Eigene Eilmeldungen der Küchenglotze für Ereignisse OHNE Handy-Push (Kaffee, Heimkehr der anderen Haushaltsmitglieder, E-Auto mit kWh). Alles mit Push läuft über „Küchenglotze: Push-Meldungen als Eilmeldung“.'
+description: 'Eigene Eilmeldungen der Küchenglotze für Ereignisse OHNE Handy-Push: Kaffee fertig, Heimkehr, E-Auto fertig geladen. Alles mit Push läuft über „Küchenglotze: Push-Meldungen als Eilmeldung“.'
 triggers:
-- entity_id: binary_sensor.kaffeemaschine_programm_beendet
+- entity_id: __KG_KAFFEE__
   from: 'off'
   id: kaffee
   to: 'on'
   trigger: state
-- entity_id:
-  - person.person_2
-  - person.person_3
-  - person.person_4
+  kg_wenn: KAFFEE
+- entity_id: __KG_PERSONEN_MELDUNG__
   id: heimkehr
   not_from:
   - home
@@ -20,15 +19,18 @@ triggers:
   - unknown
   to: home
   trigger: state
-- entity_id: input_boolean.e_auto_ladung_aktiv
+  kg_wenn: PERSONEN_MELDUNG
+- entity_id: __KG_EAUTO_LAEDT__
   from: 'on'
-  id: e_auto
+  id: eauto
   to: 'off'
   trigger: state
+  kg_wenn: EAUTO_LAEDT
 conditions: []
 actions:
 - choose:
-  - conditions:
+  - kg_wenn: KAFFEE
+    conditions:
     - condition: trigger
       id: kaffee
     sequence:
@@ -37,9 +39,10 @@ actions:
         dauer:
           seconds: 8
         icon: mdi:coffee-maker
-        text: Kaffeemaschine
+        text: __KG_KAFFEE_NAME__
         titel: Kaffee ist fertig
-  - conditions:
+  - kg_wenn: PERSONEN_MELDUNG
+    conditions:
     - condition: trigger
       id: heimkehr
     sequence:
@@ -50,21 +53,17 @@ actions:
         icon: mdi:home-account
         text: Willkommen daheim
         titel: '{{ trigger.to_state.name }} ist nach Hause gekommen'
-  - conditions:
+  - kg_wenn: EAUTO_LAEDT
+    conditions:
     - condition: trigger
-      id: e_auto
+      id: eauto
     sequence:
-    - delay:
-        seconds: 10
-      note: Der Lade-Tracker schreibt den Zähler-Endstand direkt nach dem Ausschalten von 'Ladung aktiv'.
-    - variables:
-        kwh: '{{ (states(''input_number.e_auto_zaehler_ende'') | float(0) - states(''input_number.e_auto_zaehler_start'') | float(0)) | round(1) }}'
     - action: script.kuechenglotze_meldung_anzeigen
       data:
         dauer:
           seconds: 8
         icon: mdi:ev-station
-        text: '{{ (kwh | string) | replace(''.'', '','') }} kWh geladen'
-        titel: E-Auto ist fertig geladen
+        text: __KG_EAUTO_TEXT__
+        titel: __KG_EAUTO_NAME__ ist fertig geladen
 max: 10
 mode: queued

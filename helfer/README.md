@@ -1,6 +1,6 @@
 # Helfer
 
-Alle Helfer über **Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen** anlegen. Die Namen ergeben die Entitäts-IDs, die Automationen und Dashboard erwarten.
+Der Installer legt alle Helfer selbst an. Manuell: **Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen**. Die Namen ergeben die Entitäts-IDs, die Automationen und Dashboard erwarten.
 
 | Entität | Typ | Einstellungen |
 |---|---|---|
@@ -8,11 +8,13 @@ Alle Helfer über **Einstellungen → Geräte & Dienste → Helfer → Helfer er
 | `input_text.kuchenglotze_meldung_text` | Text | Name „Küchenglotze Meldung Text“, max. 255 Zeichen |
 | `input_text.kuchenglotze_meldung_icon` | Text | Name „Küchenglotze Meldung Icon“, max. 100 Zeichen |
 | `timer.kuchenglotze_meldung` | Timer | Name „Küchenglotze Meldung“, Dauer egal (setzt das Skript) |
-| `input_text.kuchenglotze_live_kamera` | Text | Name „Küchenglotze Live-Kamera“, Werte: `aus`, `drucker_1`, `drucker_2` |
+| `input_text.kuchenglotze_live_kamera` | Text | Name „Küchenglotze Live-Kamera“, Startwert `aus` (nur Druck-Livebild) |
+| `input_boolean.kuchenglotze_cartoons` | Schalter | Name „Küchenglotze Cartoons“ (nur Cartoons) |
 | `input_boolean.batterie_warnung_bestatigt` | Schalter | Name „Batterie-Warnung bestätigt“ |
 | `sensor.batterie_probleme` | Template → Sensor | Name „Batterie-Probleme“, Zustandsvorlage = Inhalt von [`batterie-probleme.jinja`](batterie-probleme.jinja) |
-| `zone.fast_zuhause` | Zone | Name „Fast zuhause“, passiv, Radius 1000 m um das Haus |
-| `sensor.bilderrahmen` | Integration *Folder* | Pfad `/media/bilderrahmen` (liefert `number_of_files`) |
+| `zone.fast_zuhause` | Zone | Name „Fast zuhause“, passiv, Radius 1000 m um das Haus (nur „Bei Annäherung einschalten“) |
+
+Die Sensoren für Termine und Unterrichtsausfall kommen aus den YAML-Paketen in [`pakete/`](../pakete).
 
 ## Medienordner
 
@@ -25,7 +27,7 @@ Dateinamen-Schema (vom Node-RED-Flow erzeugt): `JJJJMMTThhmmss_xxxx_von-Name__or
 
 ## Batterie-Wächter
 
-`sensor.batterie_probleme` überwacht alle `binary_sensor.heizung_*_battery_low` (Zigbee2MQTT-Thermostate):
+`sensor.batterie_probleme` überwacht alle binären Sensoren, deren Entitäts-ID auf das Muster `__KG_BATTERIE_MUSTER__` passt (Vorgabe im Installer: `binary_sensor\.heizung_.*_battery_low$`, z. B. Zigbee2MQTT-Thermostate):
 - Batterie schwach → „Name (Batterie schwach)“
 - länger als 2 Std. nicht erreichbar → „Name (keine Verbindung)“ (erfordert in Zigbee2MQTT die Verfügbarkeits-Überwachung)
 - alles gut → `ok`

@@ -1,0 +1,94 @@
+# Küchenglotze – Unterrichtsausfälle (WebUntis) und Arbeiten von morgen
+# Ablage: /config/packages/kuechenglotze_schule.yaml, danach Entwicklerwerkzeuge → YAML → „Template-Entitäten“ neu laden.
+# Braucht die WebUntis-Integration (HACS) mit einem Eintrag pro Kind.
+# Der Block zwischen KIND-ANFANG und KIND-ENDE steht einmal pro Kind (der Installer wiederholt ihn):
+#   __KG_KIND_NAME__ = Name, __KG_KIND_SLUG__ = Name klein ohne Umlaute, __KG_KIND_EVENT__ = event.<kind>_stundenanderung,
+#   __KG_KIND_UNTIS_GERAET__ = Geräte-ID des WebUntis-Eintrags (Einstellungen → Geräte → WebUntis → Gerät, ID steht in der Adresszeile)
+# Der Block ARBEITEN ist optional (Prüfungskalender der Kinder, z. B. calendar.<kind>_prufungen):
+#   __KG_ARBEITEN_KALENDER__ = Liste der Kalender, __KG_ARBEITEN_JINJA__ = [["Name", "calendar.x"], …]
+template:
+# --- KIND-ANFANG ---
+- triggers:
+  - trigger: time_pattern
+    minutes: /20
+  - trigger: homeassistant
+    event: start
+  - trigger: event
+    event_type: event_template_reloaded
+  - trigger: state
+    entity_id: __KG_KIND_EVENT__
+  actions:
+  - action: webuntis.get_timetable
+    continue_on_error: true
+    data:
+      device_id: __KG_KIND_UNTIS_GERAET__
+      start: "{{ now().date().isoformat() }}"
+      end: "{{ (now() + timedelta(days=7)).date().isoformat() }}"
+      apply_filter: true
+      show_cancelled: true
+      compact_result: true
+      compact_tolerance_minutes: 10
+    response_variable: tt
+  sensor:
+  - name: __KG_KIND_NAME__ Ausfälle
+    unique_id: kg_untis___KG_KIND_SLUG___ausfaelle
+    default_entity_id: sensor.kg_ausfaelle___KG_KIND_SLUG__
+    icon: mdi:school-outline
+    state: >
+      {% set heute = now().date() %}
+      {% set ns = namespace(n=0) %}
+      {% for les in (tt.lessons if tt is defined and tt.lessons is defined else []) if les.code == 'cancelled' %}
+        {% if (as_local(as_datetime(les.start)).date() - heute).days <= 1 %}{% set ns.n = ns.n + 1 %}{% endif %}
+      {% endfor %}
+      {{ ns.n }}
+    attributes:
+      ausfaelle: >
+        {% set heute = now().date() %}
+        {% set ns = namespace(l=[]) %}
+        {% for les in (tt.lessons if tt is defined and tt.lessons is defined else []) if les.code == 'cancelled' %}
+          {% set s = as_local(as_datetime(les.start)) %}
+          {% set e = as_local(as_datetime(les.end)) %}
+          {% if (s.date() - heute).days <= 1 %}
+            {% set ns.l = ns.l + [{'tag': 'heute' if s.date() == heute else 'morgen', 'von': s.strftime('%H:%M'), 'bis': e.strftime('%H:%M'), 'ende': e.isoformat(), 'fach': les.name}] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.l }}
+# --- KIND-ENDE ---
+# --- ARBEITEN-ANFANG ---
+- triggers:
+  - trigger: time_pattern
+    minutes: 5
+  - trigger: homeassistant
+    event: start
+  - trigger: event
+    event_type: event_template_reloaded
+  actions:
+  - action: calendar.get_events
+    continue_on_error: true
+    target:
+      entity_id: __KG_ARBEITEN_KALENDER__
+    data:
+      start_date_time: "{{ (today_at() + timedelta(days=1)).isoformat() }}"
+      end_date_time: "{{ (today_at() + timedelta(days=2)).isoformat() }}"
+    response_variable: pr
+  sensor:
+  - name: Arbeiten morgen
+    unique_id: kg_untis_arbeiten_morgen
+    default_entity_id: sensor.kg_arbeiten_morgen
+    icon: mdi:file-document-edit-outline
+    state: >
+      {% set p = pr if pr is defined else {} %}
+      {% set ns = namespace(n=0) %}
+      {% for kind, cal in __KG_ARBEITEN_JINJA__ %}{% set ns.n = ns.n + (p.get(cal, {}).get('events', []) | count) %}{% endfor %}
+      {{ ns.n }}
+    attributes:
+      arbeiten: >-
+        {% set p = pr if pr is defined else {} %}
+        {% set ns = namespace(l=[]) %}
+        {% for kind, cal in __KG_ARBEITEN_JINJA__ %}
+          {% for e in p.get(cal, {}).get('events', []) %}
+            {% set ns.l = ns.l + [{'kind': kind, 'titel': e.summary}] %}
+          {% endfor %}
+        {% endfor %}
+        {{ ns.l }}
+# --- ARBEITEN-ENDE ---

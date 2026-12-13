@@ -5,12 +5,12 @@
 ## 1. ADB aktivieren und in HA einbinden
 
 Am Stick: *Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging: an*.
-In HA die Integration **Android TV Remote / ADB** (`androidtv`) mit `FIRE_TV_IP` einrichten → Entität `media_player.kuche_fire_tv`.
+In HA die Integration **Android TV Remote / ADB** (`androidtv`) mit `FIRE_TV_IP` einrichten → diese Entität wählst du im Installer als „Fire-TV-Stick“.
 
 ## 2. Fully Kiosk installieren
 
 APK per ADB auf den Stick bringen (z. B. über `androidtv.upload` + `pm install`), Plus-Lizenz aktivieren.
-Start-URL: `http://HA_IP:8123/kuechen-glotze/info` (http, nicht https – sonst SSL-Fehler).
+Start-URL: `http://HA_IP:8123/kuechen-glotze/info` (der Installer zeigt sie dir fertig an) (http, nicht https – sonst SSL-Fehler).
 In Fully als eigener HA-Benutzer anmelden (der Benutzer steht in `kiosk_mode` des Dashboards).
 
 Fully per ADB starten (funktioniert auf Fire OS 8 zuverlässiger als `monkey` oder `select_source`):

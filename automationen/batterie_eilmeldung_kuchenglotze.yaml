@@ -1,5 +1,6 @@
 # Batterie: Eilmeldung Küchenglotze
-# Einfügen: Einstellungen → Automationen → Neu → ⋮ → In YAML bearbeiten
+# Vorlage: __KG_…__-Platzhalter ersetzt der Installer. Manuell: Platzhalter ersetzen, Einträge mit „kg_wenn“ löschen
+# (oder nur die Zeile kg_wenn entfernen, wenn du das Modul nutzt). Einfügen: Automationen → Neu → ⋮ → In YAML bearbeiten
 id: '1795382709210'
 alias: 'Batterie: Eilmeldung Küchenglotze'
 description: Alle 30 Minuten eine Eilmeldung auf der Küchenglotze, solange ein Batteriegerät Probleme hat, die Warnung nicht am Handy bestätigt wurde, jemand zu Hause ist und der Fernseher läuft (07–22 Uhr).
@@ -27,7 +28,7 @@ conditions:
 - condition: not
   conditions:
   - condition: state
-    entity_id: media_player.kuche_fire_tv
+    entity_id: __KG_FIRE_TV__
     state:
     - 'off'
     - standby

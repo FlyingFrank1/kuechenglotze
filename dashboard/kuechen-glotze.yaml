@@ -1,10 +1,10 @@
-# Dashboard „Küchenglotze“ (URL-Pfad: kuechen-glotze)
-# Einfügen: Dashboard öffnen → ✎ → ⋮ → Raw-Konfigurationseditor → alles ersetzen
+# Dashboard „Küchenglotze“ (URL-Pfad: kuechen-glotze) – Vorlage
+# Am einfachsten über den Installer anlegen (installer/). Manuell: __KG_CONFIG__ durch dein Konfigurations-Objekt ersetzen
+# (Aufbau siehe dashboard/README.md), die übrigen __KG_…__-Platzhalter ersetzen, dann Dashboard öffnen → ✎ → ⋮ → Raw-Konfigurationseditor.
 kiosk_mode:
   user_settings:
   - kiosk: true
-    users:
-    - KIOSK_BENUTZER
+    users: __KG_KIOSK_BENUTZER__
 views:
 - cards:
   - custom_fields:
@@ -20,7 +20,7 @@ views:
           type: conditional
       einkauf:
         card:
-          entity: todo.einkaufsliste
+          entity: __KG_EINKAUF__
           hide_completed: true
           hide_create: true
           hide_section_headers: true
@@ -38,21 +38,50 @@ views:
       heizung:
         card:
           content: |-
-            {% set heizungen = ['climate.heizung_schlafzimmer','climate.heizung_badezimmer_og','climate.heizung_flur','climate.heizung_gastebad','climate.heizung_keller','climate.heizung_kuche','climate.heizung_kinderzimmer_1','climate.heizung_kinderzimmer_2','climate.heizung_wohnzimmer_links','climate.heizung_wohnzimmer_rechts'] %}{% set aktiv = heizungen | select('is_state_attr', 'hvac_action', 'heating') | list %}{% if aktiv | count == 0 %}### ✅ Alles ruhig – keine Heizung läuft{% else %}{% for e in aktiv %}### 🔥 {{ state_attr(e, 'friendly_name') | replace('Heizung ', '') }}: {{ state_attr(e, 'current_temperature') }} °C → {{ state_attr(e, 'temperature') }} °C
+            {% set heizungen = __KG_HEIZUNGEN_JINJA__ %}{% set aktiv = heizungen | select('is_state_attr', 'hvac_action', 'heating') | list %}{% if aktiv | count == 0 %}### ✅ Alles ruhig – keine Heizung läuft{% else %}{% for e in aktiv %}### 🔥 {{ state_attr(e, 'friendly_name') | replace('Heizung ', '') }}: {{ state_attr(e, 'current_temperature') }} °C → {{ state_attr(e, 'temperature') }} °C
             {% endfor %}{% endif %}
           title: Heizungen
           type: markdown
       info: |-
         [[[
+        const KG = __KG_CONFIG__;
+        const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const hm = t => { const p = String(t || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };
+        const bus = (() => { if (!KG.bus || !KG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((KG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(KG.bus.von) || m > hm(KG.bus.bis)) return null; const g = window.__kgBus || (window.__kgBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[KG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!KG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();
+        const busText = b => { const n = KG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };
+        const busFarbe = b => !b.rt ? '#ffffff' : (b.delay >= 2 ? '#ef5350' : (b.delay <= -2 ? '#ffb74d' : '#81c784'));
+        const T = KG.termine || {};
+        const ab = (T.morgen_ab_stunde === undefined || T.morgen_ab_stunde === null) ? 16 : T.morgen_ab_stunde;
+        const ber = T.bereitschaft || '';
+        const mehrtag = e => (e.rest === null || e.rest === undefined) ? '' : esc(e.titel) + ' · ' + (e.rest <= 0 ? 'letzter Tag' : 'noch ' + e.rest + (e.rest === 1 ? ' Tag' : ' Tage')) + (ber && e.titel === ber ? ' Bereitschaft' : '');
+        const th = !T.heute ? [] : (states[T.heute]?.attributes?.termine || []).filter(e => Date.parse(e.ende) > Date.now() && !(ber && e.titel === ber && e.rest === 0 && new Date().getHours() >= (T.bereitschaft_ende_stunde || 12)) && (e.rest === null || e.rest === undefined || !e.beginn || Date.parse(e.beginn) <= Date.now()));
+        const tl = !T.morgen ? [] : (states[T.morgen]?.attributes?.termine || []).filter(e => !String(e.titel).startsWith('📝'));
         const box = 'background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:14px 22px;display:flex;align-items:center;gap:16px;min-width:0;';
-        const s = states['sensor.waste_collection_schedule_nachste_abholung']?.state || '—';
-        const c = s.includes('Rest') ? '#bdbdbd' : s.includes('Bio') ? '#a1887f' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#42a5f5' : '#ffffff';
-        const m = s.match(/^(.*?) in (.*?) \((.*)\)$/);
-        const typ = m ? m[1] : s;
-        const wann = m ? m[3] + ' · in ' + m[2] : '';
-        return '<div style="' + box + 'width:100%;box-sizing:border-box"><ha-icon icon="mdi:trash-can" style="--mdc-icon-size:46px;color:' + c + '"></ha-icon>'
-          + '<div style="min-width:0"><div style="font-size:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + typ + '</div>'
-          + '<div style="font-size:20px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + wann + '</div></div></div>';
+        let out = '';
+        if (KG.abfall) {
+          const s = states[KG.abfall]?.state || '—';
+          const c = s.includes('Rest') ? '#bdbdbd' : s.includes('Bio') ? '#a1887f' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#42a5f5' : '#ffffff';
+          const m = s.match(/^(.*?) in (.*?) \((.*)\)$/);
+          const typ = m ? m[1] : s;
+          const wann = m ? m[3] + ' · in ' + m[2] : '';
+          out += '<div style="' + box + 'width:100%;box-sizing:border-box"><ha-icon icon="mdi:trash-can" style="--mdc-icon-size:46px;color:' + c + '"></ha-icon>'
+            + '<div style="min-width:0"><div style="font-size:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + typ + '</div>'
+            + '<div style="font-size:20px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + wann + '</div></div></div>';
+        }
+        if (bus) out += '<div style="' + box + 'width:100%;box-sizing:border-box;margin-top:12px"><ha-icon icon="mdi:bus-school" style="--mdc-icon-size:46px;color:' + busFarbe(bus) + '"></ha-icon><div style="min-width:0;font-size:26px;font-weight:700">' + busText(bus) + '</div></div>';
+        if (th.length) {
+          out += '<div style="' + box + 'width:100%;box-sizing:border-box;margin-top:12px"><ha-icon icon="mdi:calendar-today" style="--mdc-icon-size:46px;color:#80deea;align-self:flex-start"></ha-icon><div style="min-width:0"><div style="font-size:30px;font-weight:700">Heute</div>'
+            + th.slice(0, 4).map(e => '<div style="font-size:20px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (mehrtag(e) || ((e.zeit === 'ganztägig' ? 'ganztägig' : e.zeit + ' Uhr') + ' · ' + esc(e.titel))) + '</div>').join('')
+            + (th.length > 4 ? '<div style="font-size:18px;opacity:.7">+ ' + (th.length - 4) + ' weitere</div>' : '')
+            + '</div></div>';
+        }
+        if (new Date().getHours() >= ab && tl.length) {
+          out += '<div style="' + box + 'width:100%;box-sizing:border-box;margin-top:12px;border-left:3px solid rgba(255,204,128,.6)"><ha-icon icon="mdi:calendar-star" style="--mdc-icon-size:46px;color:#ffcc80;align-self:flex-start"></ha-icon><div style="min-width:0"><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><span style="font-size:16px;font-weight:600;letter-spacing:1.5px;color:#ffcc80;opacity:.8">MORGEN</span><span style="font-size:20px;opacity:.7">' + new Date(Date.now() + 864e5).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'}) + '</span></div>'
+            + tl.slice(0, 4).map(e => '<div style="font-size:20px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (e.zeit === 'ganztägig' ? 'ganztägig' : e.zeit + ' Uhr') + ' · ' + esc(e.titel) + '</div>').join('')
+            + (tl.length > 4 ? '<div style="font-size:18px;opacity:.7">+ ' + (tl.length - 4) + ' weitere</div>' : '')
+            + '</div></div>';
+        }
+        return out;
         ]]]
       uhr:
         card:
@@ -62,110 +91,6 @@ views:
           show_seconds: false
           time_format: '24'
           type: clock
-      wetter:
-        card:
-          button_areas:
-          - buttons:
-            - attribute: temperature
-              entity: weather.zuhause
-              fancy_unit: true
-              hide_icon: true
-              hide_label: true
-              text_size: 64px
-              value_weight: '700'
-            position: top-left
-          - buttons:
-            - entity: sensor.wetterzustand
-              hide_icon: true
-              hide_label: true
-              text_size: 24px
-              value_weight: '600'
-            position: top-left
-          - buttons:
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: daily
-              forecast_offset: 0
-              hide_icon: true
-              label_size: 20px
-              name: 'Heute: '
-              sub_value_attribute: templow
-              sub_value_format: ' –'
-              sub_value_size: 20px
-              sub_value_weight: '600'
-              text_order: label,sub,value
-              text_size: 20px
-              value_weight: '600'
-            position: top-left
-          - background: true
-            button_icon_size: 38px
-            button_label_size: 14px
-            button_style: vertical
-            button_text_size: 18px
-            buttons:
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 0
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 1
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 2
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 3
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 4
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 5
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 6
-              icon: weather
-              unit_format: °
-            - attribute: temperature
-              entity: weather.zuhause
-              forecast: hourly
-              forecast_offset: 7
-              icon: weather
-              unit_format: °
-            gap: 4px
-            grouped: true
-            layout: horizontal-scroll
-            position: bottom-left
-            scroll_count: 8
-            separator: true
-            width: 100%
-          card_color_mode: entity
-          card_height: 440px
-          card_padding: 20px
-          card_style: standalone
-          sun_entity: sun.sun
-          theme_entity: sun.sun
-          type: custom:atmospheric-weather-card
-          weather_entity: weather.zuhause
     hold_action:
       action: none
     show_icon: false
@@ -215,14 +140,8 @@ views:
         - justify-self: start
         - align-self: center
         - zoom: '1.3'
-        wetter:
-        - justify-self: stretch
-        - align-self: end
-        - height: 440px
-        - overflow: hidden
-        - border-radius: 24px
       grid:
-      - grid-template-areas: '"banner banner" "gruss info" "uhr einkauf" "wetter heizung"'
+      - grid-template-areas: '"banner banner" "gruss info" "uhr einkauf" "heizung heizung"'
       - grid-template-columns: 1fr 1fr
       - grid-template-rows: auto auto auto 1fr
       - column-gap: 48px
@@ -230,113 +149,15 @@ views:
       - height: 100%
     tap_action:
       action: none
-    triggers_update:
-    - sun.sun
-    - sensor.waste_collection_schedule_nachste_abholung
+    triggers_update: __KG_UPDATE_INFO__
     type: custom:button-card
   path: info
-  theme: Frosted Glass Dark Lite
+  theme: __KG_THEME__
   title: Info
   type: panel
 wallpanel:
   cards:
-  - type: conditional
-    conditions:
-    - condition: state
-      entity: input_text.kuchenglotze_live_kamera
-      state: drucker_1
-    card:
-      type: custom:button-card
-      show_name: false
-      show_icon: false
-      show_state: false
-      tap_action:
-        action: none
-      hold_action:
-        action: none
-      custom_fields:
-        cam: '[[[ const e = states[''camera.drucker_1_kamera'']; const t = e ? e.attributes.access_token : ''''; return ''<img src="/api/camera_proxy_stream/camera.drucker_1_kamera?token='' + t + ''" style="width:100vw;height:100vh;object-fit:cover;display:block">''; ]]]'
-      styles:
-        card:
-        - position: fixed
-        - top: '0'
-        - left: '0'
-        - width: 100vw
-        - height: 100vh
-        - z-index: '0'
-        - background: '#000 !important'
-        - border: none !important
-        - border-radius: 0 !important
-        - padding: '0'
-        - margin: '0'
-        - box-shadow: none !important
-        - backdrop-filter: none !important
-        - -webkit-backdrop-filter: none !important
-        - --ha-card-border-width: '0'
-        - --ha-card-box-shadow: none
-        - --ha-card-backdrop-filter: none
-        - overflow: hidden
-        grid:
-        - grid-template-areas: '"cam"'
-        - grid-template-columns: 100%
-        - grid-template-rows: 100%
-        - height: 100%
-        custom_fields:
-          cam:
-          - width: 100vw
-          - height: 100vh
-          - overflow: hidden
-      triggers_update:
-      - camera.drucker_1_kamera
-  - type: conditional
-    conditions:
-    - condition: state
-      entity: input_text.kuchenglotze_live_kamera
-      state: drucker_2
-    card:
-      type: custom:button-card
-      show_name: false
-      show_icon: false
-      show_state: false
-      tap_action:
-        action: none
-      hold_action:
-        action: none
-      custom_fields:
-        cam: '[[[ const e = states[''camera.drucker_2_kamera'']; const t = e ? e.attributes.access_token : ''''; return ''<img src="/api/camera_proxy/camera.drucker_2_kamera?token='' + t + ''&t='' + Date.now() + ''" style="width:100vw;height:100vh;object-fit:cover;display:block;background:#000">''; ]]]'
-      styles:
-        card:
-        - position: fixed
-        - top: '0'
-        - left: '0'
-        - width: 100vw
-        - height: 100vh
-        - z-index: '0'
-        - background: '#000 !important'
-        - border: none !important
-        - border-radius: 0 !important
-        - padding: '0'
-        - margin: '0'
-        - box-shadow: none !important
-        - backdrop-filter: none !important
-        - -webkit-backdrop-filter: none !important
-        - --ha-card-border-width: '0'
-        - --ha-card-box-shadow: none
-        - --ha-card-backdrop-filter: none
-        - overflow: hidden
-        grid:
-        - grid-template-areas: '"cam"'
-        - grid-template-columns: 100%
-        - grid-template-rows: 100%
-        - height: 100%
-        custom_fields:
-          cam:
-          - width: 100vw
-          - height: 100vh
-          - overflow: hidden
-      triggers_update:
-      - camera.drucker_2_kamera
-      update_timer: 1
+  - __KG_KAMERA_KARTEN__
   - card:
       custom_fields:
         inhalt: |-
@@ -420,15 +241,28 @@ wallpanel:
       datum: '[[[ return new Date().toLocaleDateString(''de-DE'', {weekday: ''long'', day: ''numeric'', month: ''long''}); ]]]'
       rechts: |-
         [[[
-        const w = states['weather.zuhause'];
+        const KG = __KG_CONFIG__;
+        const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const hm = t => { const p = String(t || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };
+        const bus = (() => { if (!KG.bus || !KG.bus.sensor) return null; const d = new Date(); const wt = d.getDay(); const m = d.getHours() * 60 + d.getMinutes(); if ((KG.bus.nur_werktags && (wt === 0 || wt === 6)) || m < hm(KG.bus.von) || m > hm(KG.bus.bis)) return null; const g = window.__kgBus || (window.__kgBus = {}); const planMs = t => { const p = String(t || '').split(':').map(Number); const x = new Date(); x.setHours(p[0], p[1], 0, 0); return x.getTime(); }; const e = states[KG.bus.sensor]; const okState = e && !['unavailable', 'unknown'].includes(e.state); const deps = okState ? (e.attributes.departures || []) : []; const b = deps.find(x => x.planned_time && planMs(x.planned_time) > Date.now()); if (!b) { return (!okState && g.key && planMs(g.key) > Date.now()) ? { zeit: g.key, rt: false, delay: 0 } : null; } if (g.key !== b.planned_time) { g.key = b.planned_time; g.ok = null; g.pend = null; g.ts = null; } if (!KG.bus.live || !b.is_realtime) return { zeit: b.planned_time, rt: false, delay: 0 }; const raw = Number(b.delay) || 0; const ts = e.attributes.last_fetched || e.last_updated; if (ts !== g.ts) { g.ts = ts; if (g.ok === null || Math.abs(raw - g.ok) <= 3 || g.pend === raw) { g.ok = raw; g.pend = null; } else { g.pend = raw; } } return { zeit: b.planned_time, rt: g.ok !== null, delay: g.ok || 0 }; })();
+        const busText = b => { const n = KG.bus.name || 'Der Bus'; const v = b.delay; if (!b.rt) return n + ' fährt um ' + b.zeit + ' (laut Fahrplan)'; if (Math.abs(v) <= 1) return n + ' ist pünktlich · ' + b.zeit; const p = String(b.zeit).split(':').map(Number); const t = new Date(); t.setHours(p[0], p[1] + v, 0, 0); const zt = t.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}); const a = Math.abs(v); return n + ' kommt ' + a + ' Minuten' + (v > 0 ? ' zu spät' : ' zu früh') + ' · ' + zt; };
+        const busFarbe = b => !b.rt ? '#ffffff' : (b.delay >= 2 ? '#ef5350' : (b.delay <= -2 ? '#ffb74d' : '#81c784'));
+        const T = KG.termine || {};
+        const ab = (T.morgen_ab_stunde === undefined || T.morgen_ab_stunde === null) ? 16 : T.morgen_ab_stunde;
+        const ber = T.bereitschaft || '';
+        const mehrtag = e => (e.rest === null || e.rest === undefined) ? '' : esc(e.titel) + ' · ' + (e.rest <= 0 ? 'letzter Tag' : 'noch ' + e.rest + (e.rest === 1 ? ' Tag' : ' Tage')) + (ber && e.titel === ber ? ' Bereitschaft' : '');
+        const th = !T.heute ? [] : (states[T.heute]?.attributes?.termine || []).filter(e => Date.parse(e.ende) > Date.now() && !(ber && e.titel === ber && e.rest === 0 && new Date().getHours() >= (T.bereitschaft_ende_stunde || 12)) && (e.rest === null || e.rest === undefined || !e.beginn || Date.parse(e.beginn) <= Date.now()));
+        const tl = !T.morgen ? [] : (states[T.morgen]?.attributes?.termine || []).filter(e => !String(e.titel).startsWith('📝'));
+        const w = states[KG.wetter];
         const t = Number(w?.attributes?.temperature);
         const temp = Number.isFinite(t) ? t.toLocaleString('de-DE', {maximumFractionDigits: 1}) + '°' : '—';
         const st = w?.state || '';
         const names = {sunny:'Sonnig','clear-night':'Klar',partlycloudy:'Wolkig',cloudy:'Bewölkt',rainy:'Regen',pouring:'Starkregen',fog:'Nebel',snowy:'Schnee','snowy-rainy':'Schneeregen',windy:'Windig','windy-variant':'Windig',lightning:'Gewitter','lightning-rainy':'Gewitter',hail:'Hagel',exceptional:'Unwetter'};
         const icons = {sunny:'mdi:weather-sunny','clear-night':'mdi:weather-night',partlycloudy:'mdi:weather-partly-cloudy',cloudy:'mdi:weather-cloudy',rainy:'mdi:weather-rainy',pouring:'mdi:weather-pouring',fog:'mdi:weather-fog',snowy:'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy',windy:'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant',lightning:'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy',hail:'mdi:weather-hail'};
         let z = '<div style="text-align:right;white-space:nowrap;line-height:1"><ha-icon icon="' + (icons[st] || 'mdi:weather-cloudy') + '" style="--mdc-icon-size:32px;vertical-align:-4px;margin-right:10px"></ha-icon><span style="font-size:36px;font-weight:300">' + temp + '</span><span style="font-size:18px;opacity:.85;margin-left:8px">' + (names[st] || '') + '</span></div>';
-        const zeile = (icon, farbe, text) => '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:17px;opacity:.9;margin-top:6px"><ha-icon icon="' + icon + '" style="--mdc-icon-size:20px;color:' + farbe + '"></ha-icon>' + text + '</div>';
-        const m = states['sensor.waste_collection_schedule_nachste_abholung'];
+        const items = [];
+        const zeile = (icon, farbe, text) => { items.push({ icon, farbe, text }); return ''; };
+        const m = KG.abfall ? states[KG.abfall] : null;
         const tage = Number(m?.attributes?.daysTo);
         if (Number.isFinite(tage) && tage <= 1) {
           const s = m.state || '';
@@ -436,8 +270,37 @@ wallpanel:
           const c = s.includes('Rest') ? '#e0e0e0' : s.includes('Bio') ? '#bcaaa4' : s.includes('Gelb') ? '#fdd835' : s.includes('Papier') ? '#64b5f6' : '#ffffff';
           z += zeile('mdi:trash-can', c, (tage === 0 ? 'Heute: ' : 'Morgen: ') + typ + (tage === 1 ? ' rausstellen' : ''));
         }
-        const n = Number(states['todo.einkaufsliste']?.state);
+        const n = KG.einkauf ? Number(states[KG.einkauf]?.state) : NaN;
         if (Number.isFinite(n) && n > 0) z += zeile('mdi:cart-outline', '#ffffff', n + (n === 1 ? ' Sache' : ' Sachen') + ' auf der Einkaufsliste');
+        if (bus) z += zeile('mdi:bus-school', busFarbe(bus), busText(bus));
+        const morgenLabel = '<span style="font-size:16px;font-weight:600;letter-spacing:1.5px;opacity:.65;margin-right:8px">MORGEN</span>';
+        const zuMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+        const ausfall = (kid, ent) => {
+          const ab16 = new Date().getHours() >= ab;
+          const l = (states[ent]?.attributes?.ausfaelle || []).filter(a => a.tag === 'heute' ? Date.parse(a.ende) > Date.now() : ab16).slice().sort((a, b) => (a.tag + a.von).localeCompare(b.tag + b.von));
+          const out = [];
+          l.forEach(a => { const p = out.find(o => o.tag === a.tag && o.fach === a.fach && zuMin(a.von) >= zuMin(o.von) && zuMin(a.von) - zuMin(o.bis) <= 10); if (p) { p.bis = a.bis; } else { out.push(Object.assign({}, a)); } });
+          ['heute', 'morgen'].forEach(tag => { const t = out.filter(o => o.tag === tag); if (t.length) zeile('mdi:school-outline', '#ef9a9a', (tag === 'morgen' ? morgenLabel : '') + esc(kid) + ': ' + t.map(o => o.von + '–' + o.bis + ' ' + esc(o.fach)).join(', ') + ' fällt aus'); });
+        };
+        const S = KG.schule || {};
+        (S.kinder || []).forEach(k => ausfall(k.name, k.sensor));
+        if (S.arbeiten && new Date().getHours() >= ab) (states[S.arbeiten]?.attributes?.arbeiten || []).forEach(a => zeile('mdi:file-document-edit-outline', '#ffcc80', morgenLabel + esc(a.kind) + ': Arbeit ' + esc(a.titel)));
+        th.slice(0, 3).forEach(e => { z += zeile('mdi:calendar-today', '#80deea', (mehrtag(e) || ('Heute ' + (e.zeit === 'ganztägig' ? '' : e.zeit + ' · ') + esc(e.titel)))); });
+        if (th.length > 3) z += zeile('mdi:calendar-plus', '#80deea', '+ ' + (th.length - 3) + ' weitere Termine heute');
+        if (new Date().getHours() >= ab && tl.length) {
+          tl.slice(0, 3).forEach(e => { z += zeile('mdi:calendar-star', '#ffcc80', morgenLabel + (e.zeit === 'ganztägig' ? 'ganztägig · ' : e.zeit + ' · ') + esc(e.titel)); });
+          if (tl.length > 3) z += zeile('mdi:calendar-plus', '#ffcc80', '+ ' + (tl.length - 3) + ' weitere Termine morgen');
+        }
+        if (items.length) {
+          const sep = '<span style="opacity:.45;margin:0 34px">•</span>';
+          const seg = items.map(i => '<span style="display:inline-flex;align-items:center;gap:12px"><ha-icon icon="' + i.icon + '" style="--mdc-icon-size:28px;color:' + i.farbe + '"></ha-icon><span style="color:' + i.farbe + '">' + i.text + '</span></span>').join(sep) + sep;
+          const zeichen = items.reduce((a, i) => a + String(i.text).replace(/<[^>]*>/g, '').length, 0);
+          const dauer = Math.max(14, Math.round((zeichen * 14 + items.length * 130) / 90));
+          const versatz = -((Date.now() / 1000) % dauer).toFixed(2);
+          const kopie = '<span style="display:inline-flex;align-items:center;min-width:100vw;flex:none">' + seg + '</span>';
+          z += '<div style="position:fixed;left:0;bottom:0;width:100vw;height:50px;padding-bottom:8px;box-sizing:border-box;background:rgba(0,0,0,.4);border-top:1px solid rgba(255,255,255,.15);overflow:hidden;z-index:3;display:flex;align-items:center;text-align:left;text-shadow:none">'
+            + '<div style="display:inline-flex;align-items:center;white-space:nowrap;font-size:27px;font-weight:400;opacity:.85;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:kg_ticker ' + dauer + 's linear ' + versatz + 's infinite">' + kopie + kopie + '</div></div>';
+        }
         return z;
         ]]]
       uhr:
@@ -446,35 +309,28 @@ wallpanel:
           size: 64px
       lauf: |-
         [[[
+        const KG = __KG_CONFIG__;
         const TEST = false;
-        const S = id => states[id] ? states[id].state : undefined;
+        const S = id => (id && states[id]) ? states[id].state : undefined;
         const N = id => { const v = Number(S(id)); return Number.isFinite(v) ? v : null; };
         const jetzt = Date.now();
-        const geraete = [];
-        const add = (name, icon, farbe, pct, restMin) => {
-          if (pct === null && restMin === null) return;
-          geraete.push({ name, icon, farbe, pct: pct === null ? null : Math.max(0, Math.min(100, pct)), rest: restMin === null ? null : Math.max(0, restMin) });
-        };
+        const faktor = { min: 1, h: 60, s: 1 / 60 };
         const bisEnde = id => { const t = Date.parse(S(id)); return Number.isFinite(t) ? (t - jetzt) / 60000 : null; };
-        if (TEST || ['run', 'pause'].includes(S('sensor.waschmaschine_betriebszustand'))) {
-          add('Waschmaschine', 'mdi:washing-machine', '#64b5f6', TEST ? 62 : N('sensor.waschmaschine_programm_fortschritt'), TEST ? 47 : (bisEnde('sensor.waschmaschine_programm_endzeit') ?? (N('sensor.waschmaschine_fertig_in') !== null ? N('sensor.waschmaschine_fertig_in') * 60 : null)));
-        }
-        if (TEST || ['run', 'pause'].includes(S('sensor.spuelmaschine_betriebszustand'))) {
-          const h = N('sensor.spuelmaschine_verbleibende_programmlaufzeit');
-          add('Spülmaschine', 'mdi:dishwasher', '#4dd0e1', TEST ? 18 : N('sensor.spuelmaschine_programmfortschritt'), TEST ? 128 : (h !== null ? h * 60 : bisEnde('sensor.geschirrspuler_programm_endzeit')));
-        }
-        if (TEST || S('sensor.drucker_1_aktueller_status') === 'printing') {
-          const cur = N('sensor.drucker_1_current_print_time'), rem = N('sensor.drucker_1_remaining_print_time');
-          add('3D-Drucker 1', 'mdi:printer-3d-nozzle', '#ffb74d', TEST ? 85 : ((cur !== null && rem !== null && cur + rem > 0) ? cur / (cur + rem) * 100 : null), TEST ? 14 : rem);
-        }
-        const ks = S('sensor.drucker_2_work_state');
-        const krem = N('sensor.drucker_2_remaining_time');
-        if (!TEST && ks && !['free', 'unknown', 'unavailable', 'idle'].includes(ks) && krem !== null && krem > 0) {
-          add('3D-Drucker 2', 'mdi:printer-3d', '#ba68c8', N('sensor.drucker_2_progress'), krem / 60);
-        }
-        if (!TEST && S('binary_sensor.e_auto_ladestatus') === 'on') {
-          add('E-Auto lädt', 'mdi:ev-station', '#81c784', N('sensor.e_auto_batterie'), N('sensor.e_auto_verbleibende_ladezeit'));
-        }
+        const geraete = [];
+        (KG.geraete || []).forEach(g => {
+          const s = S(g.status);
+          const an = (g.aktiv && g.aktiv.length) ? g.aktiv.includes(s) : (s !== undefined && !['off', 'idle', 'free', 'standby', 'unknown', 'unavailable'].concat(g.inaktiv || []).includes(s));
+          if (!TEST && !an) return;
+          const f = faktor[g.rest_einheit || 'min'] || 1;
+          let rest = g.rest && N(g.rest) !== null ? N(g.rest) * f : null;
+          if (rest === null && g.endzeit) rest = bisEnde(g.endzeit);
+          if (!TEST && g.nur_mit_restzeit && !(rest > 0)) return;
+          let pct = g.fortschritt ? N(g.fortschritt) : null;
+          if (pct === null && g.laufzeit && rest !== null && N(g.laufzeit) !== null) { const cur = N(g.laufzeit) * f; if (cur + rest > 0) pct = cur / (cur + rest) * 100; }
+          if (TEST) { pct = 60; rest = 42; }
+          if (pct === null && rest === null) return;
+          geraete.push({ name: g.name, icon: g.icon || 'mdi:progress-clock', farbe: g.farbe || '#64b5f6', pct: pct === null ? null : Math.max(0, Math.min(100, pct)), rest: rest === null ? null : Math.max(0, rest) });
+        });
         if (!geraete.length) return '';
         const dauer = m => m >= 60 ? Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0') + ' h' : Math.max(1, Math.round(m)) + ' min';
         const uhr = m => new Date(jetzt + m * 60000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -496,7 +352,7 @@ wallpanel:
       card:
       - background: transparent !important
       - color: '#ffffff'
-      - padding: 50px 48px 28px
+      - padding: 50px 48px 70px
       - text-shadow: 0 2px 6px rgba(0,0,0,.85), 0 0 18px rgba(0,0,0,.55)
       - --ha-card-background: transparent
       - --ha-card-backdrop-filter: none
@@ -541,23 +397,10 @@ wallpanel:
       - align-items: end
     tap_action:
       action: none
-    triggers_update:
-    - sun.sun
-    - weather.zuhause
-    - sensor.waste_collection_schedule_nachste_abholung
-    - todo.einkaufsliste
-    - sensor.waschmaschine_betriebszustand
-    - sensor.waschmaschine_programm_fortschritt
-    - sensor.spuelmaschine_betriebszustand
-    - sensor.spuelmaschine_programmfortschritt
-    - sensor.drucker_1_remaining_print_time
-    - sensor.drucker_1_aktueller_status
-    - sensor.drucker_2_progress
-    - sensor.drucker_2_work_state
-    - binary_sensor.e_auto_ladestatus
-    - sensor.e_auto_batterie
+    triggers_update: __KG_UPDATE_BILD__
     type: custom:button-card
     update_timer: 60
+    extra_styles: '@keyframes kg_ticker { from { transform: translate3d(0,0,0) } to { transform: translate3d(-50%,0,0) } }'
   crossfade_time: 3
   display_time: 30
   enabled: true
@@ -573,7 +416,7 @@ wallpanel:
   info_animation_duration_x: 0
   info_animation_duration_y: 0
   keep_screen_on_time: 0
-  media_list_update_interval: 60
+  media_list_update_interval: 3600
   media_order: random
   show_progress_bar: false
   style:

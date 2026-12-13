@@ -4,7 +4,7 @@
   "type": "tab",
   "label": "Bilderrahmen",
   "disabled": false,
-  "info": "Foto-Verwaltung für den Bilderrahmen der Küchenglotze.\n\nBedienung: Karte custom:bilderrahmen-card in HA.\nWebhook: /api/webhook/bilderrahmen_DEINE_WEBHOOK_ID\nAktiv: /media/bilderrahmen\nPausiert: /media/bilderrahmen_pause\nKeine Cloud – Dateien liegen nur auf dem HA-Rechner."
+  "info": "Foto-Verwaltung für den Bilderrahmen der Küchenglotze.\n\nBedienung: Karte custom:bilderrahmen-card in HA.\nWebhook: /api/webhook/__KG_WEBHOOK_ID__\nAktiv: /media/bilderrahmen\nPausiert: /media/bilderrahmen_pause\nKeine Cloud – Dateien liegen nur auf dem HA-Rechner."
  },
  {
   "id": "kg2_webhook",
@@ -15,7 +15,7 @@
   "version": 3,
   "exposeAsEntityConfig": "",
   "outputs": 1,
-  "webhookId": "bilderrahmen_DEINE_WEBHOOK_ID",
+  "webhookId": "__KG_WEBHOOK_ID__",
   "method_get": false,
   "method_head": false,
   "method_post": true,
